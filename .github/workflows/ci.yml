@@ -63,6 +63,8 @@ jobs:
         run: python tools/fuzz_engines.py --n 3000 --demo
       - name: Demo redacts like the Python intake and asks the AI only with consent
         run: python tools/check_demo_privacy.py
+      - name: Live console works end to end against a real server (and student text cannot run script)
+        run: python tools/e2e_console.py
 
   servicenow-sdk-build:
     # Compiles the ServiceNow SDK (Fluent) project with the real now-sdk, for the placeholder scope.

@@ -418,3 +418,20 @@ def sn_sync(p: Principal = Depends(current_principal)):
     res = sync_flags(ServiceNowClient(cfg)).to_dict()     # "today" in the university's time zone
     store.audit(p.name, p.role, "servicenow:sync", None, str(res)[:500])
     return res
+
+
+# ---------------- web console ----------------
+# One server, one command: the browser pages in demo/ are served at /app. live.html is the console that talks to this
+# API; index.html is the self-contained demo. Skipped when the folder is absent (for example a backend-only deploy).
+from pathlib import Path  # noqa: E402
+
+from fastapi.responses import RedirectResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+_WEB = Path(__file__).resolve().parents[2] / "demo"
+if (_WEB / "live.html").is_file():
+    app.mount("/app", StaticFiles(directory=_WEB, html=True), name="app")
+
+    @app.get("/", include_in_schema=False)
+    def _root():
+        return RedirectResponse("/app/live.html")

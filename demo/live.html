@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS with ECHO: live console</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1b2234;--mut:#5b6579;--line:#e1e5ee;--brand:#3552c9;--soft:#e8edfc;--bad:#c0392b;--badbg:#fdecea;--warn:#b7791f;--warnbg:#fff4de;--ok:#217a4f;--okbg:#e5f5ec}
+@media(prefers-color-scheme:dark){:root{--bg:#11151e;--card:#1a2030;--ink:#e8ecf6;--mut:#a2adc4;--line:#2b3347;--brand:#8aa2ff;--soft:#222c4d;--bad:#ff8f84;--badbg:#3b1e1e;--warn:#e8b44f;--warnbg:#3a2c14;--ok:#58c88f;--okbg:#173326}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+header h1{font-size:18px;margin:0;margin-right:auto}header h1 small{color:var(--mut);font-weight:400;font-size:13px;margin-left:8px}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=password],textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
+textarea{width:100%;min-height:110px}
+button{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600}
+button.sec{background:var(--soft);color:var(--brand)}button.bad{background:var(--badbg);color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+nav.tabs{display:flex;gap:6px;padding:10px 20px 0;flex-wrap:wrap}nav.tabs button{background:transparent;color:var(--mut);border-radius:8px 8px 0 0;border-bottom:3px solid transparent}
+nav.tabs button.on{color:var(--brand);border-color:var(--brand)}
+main{padding:18px 20px 60px;max-width:1200px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 10px}.grid{display:grid;gap:12px}.tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.tile b{display:block;font-size:26px;line-height:1.1}.tile span{color:var(--mut);font-size:13px}
+.two{display:grid;gap:16px;grid-template-columns:minmax(260px,380px) 1fr}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}.chip.failing{background:var(--badbg);color:var(--bad)}.chip.risk{background:var(--warnbg);color:var(--warn)}.chip.ok,.chip.resolved{background:var(--okbg);color:var(--ok)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mut{color:var(--mut)}.small{font-size:13px}
+.item{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:var(--card)}.item:hover,.item.on{border-color:var(--brand);background:var(--soft)}
+.tl{list-style:none;margin:0;padding:0}.tl li{padding:6px 0 6px 12px;border-left:3px solid var(--line);margin-left:6px}.tl li.hit{border-color:var(--brand);background:var(--soft)}
+.tl .n{display:inline-block;min-width:26px;color:var(--mut);font-size:12px}
+.find{border-left:4px solid var(--warn);padding:6px 12px;margin:8px 0;background:var(--warnbg);border-radius:0 8px 8px 0}
+.nba{background:var(--soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.msg{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:14px;background:var(--warnbg);color:var(--warn);font-weight:600}
+.banner.ok{background:var(--okbg);color:var(--ok)}.banner.bad{background:var(--badbg);color:var(--bad)}
+label.cb{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>NEXUS with ECHO <small>live console</small></h1>
+  <label class="small mut">API <input id="api" type="text" size="26" placeholder="same server" aria-label="API address"></label>
+  <label class="small mut">Staff token <input id="tok" type="password" size="16" placeholder="not needed in open demo" autocomplete="off" aria-label="Staff token"></label>
+  <button id="connect">Connect</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button data-tab="dash" class="on">Dashboard</button><button data-tab="cases">Cases</button>
+  <button data-tab="intake">Student intake</button><button data-tab="track">Student tracker</button>
+</nav>
+<main>
+  <div id="status" class="banner" hidden></div>
+
+  <section id="t-dash">
+    <div class="grid tiles" id="tiles"></div>
+    <div class="card" style="margin-top:16px"><h2>Where is the system failing students?</h2><p id="insight" class="mut">Connect to see insights.</p><div id="hand"></div></div>
+    <div class="card"><h2>Case-manager queue</h2><p id="qnote" class="mut"></p><div id="queue"></div></div>
+    <div class="card" id="adminbox" hidden><h2>Demo clock (admin)</h2>
+      <div class="row"><button id="adv">Advance one day</button><button id="reset" class="bad">Reset demo</button><span id="advout" class="small mut"></span></div></div>
+  </section>
+
+  <section id="t-cases" hidden>
+    <div class="two">
+      <div>
+        <div class="row" style="margin-bottom:10px"><input id="q" type="text" placeholder="Search name, id, category" aria-label="Search"><select id="lv" aria-label="Level"><option value="">All levels</option><option>failing</option><option>risk</option><option>ok</option><option>resolved</option></select></div>
+        <div id="list"></div>
+      </div>
+      <div id="detail" class="card"><p class="mut">Pick a case.</p></div>
+    </div>
+  </section>
+
+  <section id="t-intake" hidden>
+    <div class="card">
+      <h2>A student describes their problem</h2>
+      <textarea id="itext" placeholder="For example: I can't pay my hostel fee, I'm not sleeping, and I'm falling behind in class."></textarea>
+      <div class="row" style="margin:8px 0"><input id="iname" type="text" placeholder="Name (optional)"><input id="iprog" type="text" placeholder="Programme (optional)"></div>
+      <label class="cb"><input type="checkbox" id="cw" checked> Departments may read my words</label>
+      <label class="cb"><input type="checkbox" id="cc"> Counselling may share a note with other departments</label>
+      <label class="cb"><input type="checkbox" id="ca"> An AI may read my message (personal details are removed first)</label>
+      <div class="row" style="margin-top:8px"><button id="ipreview" class="sec">Preview how it is understood</button><button id="icreate">Create case and route it</button></div>
+    </div>
+    <div id="iout"></div>
+  </section>
+
+  <section id="t-track" hidden>
+    <div class="card">
+      <h2>Where is my case?</h2>
+      <div class="row"><input id="tid" type="text" placeholder="Case id, e.g. C-1042"><input id="ttok" type="password" placeholder="Private tracking token" autocomplete="off"><button id="tgo">Look up</button></div>
+    </div>
+    <div id="tout"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const state = { api: "", tok: "", cur: null, role: "", ok: false };
+const LABEL = { failing: "Failing", risk: "At risk", ok: "On track", resolved: "Resolved" };
+
+/* tiny safe DOM builder: text is always set as text, never as HTML */
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const chip = (lv) => h("span", { class: "chip " + lv }, LABEL[lv] || lv);
+const clear = (e) => { while (e.firstChild) e.removeChild(e.firstChild); return e; };
+function banner(msg, kind) { const b = $("#status"); b.textContent = msg; b.className = "banner " + (kind || ""); b.hidden = !msg; }
+
+async function call(path, opts = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (state.tok && !opts.noAuth) headers.Authorization = "Bearer " + state.tok;
+  if (opts.track) headers["X-Track-Token"] = opts.track;
+  let r;
+  try { r = await fetch((state.api || location.origin).replace(/\/$/, "") + path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined }); }
+  catch { throw new Error("Cannot reach the API. Is it running, and is the address right?"); }
+  if (r.status === 401) throw new Error("This needs a staff token. Enter one above and press Connect.");
+  if (r.status === 403) throw new Error("Your role is not allowed to do that.");
+  if (r.status === 429) throw new Error("Too many requests. Please wait a few minutes.");
+  if (!r.ok) { let d = ""; try { d = (await r.json()).detail; } catch {} throw new Error(typeof d === "string" && d ? d : "Request failed (" + r.status + ")"); }
+  return r.json();
+}
+const safe = (fn) => async (...a) => { try { await fn(...a); } catch (e) { banner(e.message, "bad"); } };
+
+/* ---------- connect ---------- */
+async function connect() {
+  state.api = $("#api").value.trim(); state.tok = $("#tok").value.trim();
+  try { sessionStorage.setItem("nexus_api", state.api); } catch {}
+  const hz = await call("/health", { noAuth: true });
+  state.ok = true;
+  banner(hz.auth === "open-demo" ? "Open demo mode: everyone acts as admin. Local use only." : hz.auth === "locked" ? "The API is locked: no staff tokens are configured on the server." : "Connected. Day " + hz.day + ".", hz.auth === "locked" ? "bad" : "ok");
+  $("#adminbox").hidden = false;
+  await refresh();
+}
+async function refresh() {
+  await Promise.all([dash(), loadList()]);
+  if (state.cur) await openCase(state.cur);
+}
+
+/* ---------- dashboard ---------- */
+async function dash() {
+  const s = await call("/api/summary");
+  const t = clear($("#tiles"));
+  [["Day", s.day], ["Journeys", s.journeys], ["Failing", s.failing], ["At risk", s.at_risk], ["On track", s.on_track], ["Resolved", s.resolved], ["Closed in ticket system", s.closed_in_referral_system], ["Confirmed by student", s.confirmed_by_student]]
+    .forEach(([k, v]) => t.append(h("div", { class: "tile" }, h("b", {}, v), h("span", {}, k))));
+  try {
+    const i = await call("/api/insights");
+    $("#insight").textContent = i.narrative;
+    const hand = clear($("#hand"));
+    i.common_handoffs.forEach((x) => hand.append(h("div", { class: "small" }, x.handoff + ": ", h("b", {}, x.count))));
+    const q = await call("/api/queue");
+    $("#qnote").textContent = q.note + " Free slots: " + q.free_slots + ".";
+    const box = clear($("#queue"));
+    [["Take now", q.take_now], ["Overflow", q.overflow], ["Deferred", q.deferred]].forEach(([title, arr]) => {
+      if (!arr.length) return;
+      box.append(h("h3", { class: "small mut" }, title + " (" + arr.length + ")"));
+      arr.forEach((c) => box.append(h("div", { class: "item", onclick: () => { tab("cases"); openCase(c.id); } }, h("b", {}, c.student), " ", chip(c.level), h("div", { class: "small mut" }, c.top_finding + " → " + c.next_best_action))));
+    });
+  } catch (e) { $("#insight").textContent = "Insights, queue and actions need a case-manager or admin token."; clear($("#queue")); clear($("#hand")); $("#qnote").textContent = ""; }
+}
+$("#adv").onclick = safe(async () => { const r = await call("/api/simulate/advance", { method: "POST" }); $("#advout").textContent = "Day " + r.day + ". Newly failing: " + (r.newly_failing.join(", ") || "none") + ". Newly resolved: " + (r.newly_resolved.join(", ") || "none") + "."; await refresh(); });
+$("#reset").onclick = safe(async () => { await call("/api/simulate/reset", { method: "POST" }); $("#advout").textContent = "Reset to day 0."; state.cur = null; await refresh(); clear($("#detail")).append(h("p", { class: "mut" }, "Pick a case.")); });
+
+/* ---------- cases ---------- */
+async function loadList() {
+  const p = new URLSearchParams(); if ($("#lv").value) p.set("level", $("#lv").value); if ($("#q").value.trim()) p.set("q", $("#q").value.trim());
+  const rows = await call("/api/cases?" + p);
+  const box = clear($("#list"));
+  if (!rows.length) box.append(h("p", { class: "mut" }, "No cases match."));
+  rows.forEach((c) => box.append(h("div", { class: "item" + (c.id === state.cur ? " on" : ""), onclick: () => openCase(c.id) },
+    h("div", { class: "row" }, h("b", {}, c.student), chip(c.level), h("span", { class: "small mut" }, c.id + " · score " + c.score)),
+    h("div", { class: "small mut" }, c.category + " · now with " + c.current_department))));
+}
+$("#q").oninput = safe(loadList); $("#lv").onchange = safe(loadList);
+
+async function openCase(id) {
+  state.cur = id;
+  const c = await call("/api/cases/" + encodeURIComponent(id));
+  const d = clear($("#detail"));
+  d.append(h("div", { class: "row" }, h("h2", { style: "margin:0" }, c.student), chip(c.level), h("span", { class: "mut small" }, c.id + " · score " + c.score + " · urgency " + c.urgency)),
+    h("p", { class: "mut small" }, c.programme + " · " + c.category + " · journey: " + c.path.join(" → ")));
+  if (c.findings.length) {
+    d.append(h("h3", { class: "small mut" }, "Why ECHO flagged it"));
+    c.findings.forEach((f) => d.append(h("div", { class: "find" }, h("b", {}, f.headline), h("div", { class: "small" }, f.detail),
+      h("div", { class: "row small", style: "margin-top:4px" }, "Is this right?",
+        h("button", { class: "sec", onclick: safe(() => verdict(id, f.kind, "confirmed")) }, "Yes"),
+        h("button", { class: "sec", onclick: safe(() => verdict(id, f.kind, "false_positive")) }, "No, false alarm")))));
+  } else d.append(h("p", { class: "small mut" }, "Nothing flagged."));
+  const n = c.next_best_action;
+  d.append(h("div", { class: "nba" }, h("b", {}, "Next best action: " + n.headline), h("div", { class: "small" }, n.why),
+    n.key ? h("div", { style: "margin-top:8px" }, h("button", { onclick: safe(() => act(id, n.key)) }, "Do it now")) : null));
+  d.append(h("div", { class: "row" },
+    [["ctx", "Share context"], ["ver", "Send check-in"], ["reach", "Reach out"], ["esc", "Escalate"], ["own", "Assign owner"]].map(([k, l]) => h("button", { class: "sec", onclick: safe(() => act(id, k)) }, l)),
+    h("button", { id: "bgo", onclick: safe(() => brief(id)) }, "Explain this case")));
+  d.append(h("div", { id: "brief" }));
+  d.append(h("h3", { class: "small mut" }, "Timeline"));
+  const tl = h("ul", { class: "tl", id: "tl" });
+  c.timeline.forEach((e, i) => tl.append(h("li", { id: "ev" + i }, h("span", { class: "n" }, "#" + i), "day " + e.d + " · " + e.t + " · " + e.dep + " · " + e.by + (e.x ? " · " + e.x : ""))));
+  d.append(tl);
+  document.querySelectorAll("#list .item").forEach((x) => x.classList.remove("on"));
+  loadList();
+}
+const verdict = async (id, detector, v) => { await call("/api/cases/" + id + "/feedback", { method: "POST", body: { detector, verdict: v } }); banner(v === "confirmed" ? "Thanks. Recorded as confirmed." : "Recorded as a false alarm. ECHO will not raise it again for this case.", "ok"); await refresh(); };
+const act = async (id, action) => { const r = await call("/api/cases/" + id + "/actions", { method: "POST", body: { action } }); banner(r.message, "ok"); await refresh(); };
+async function brief(id) {
+  const b = await call("/api/cases/" + id + "/brief");
+  const box = clear($("#brief"));
+  const card = h("div", { class: "card", style: "margin-top:12px" }, h("div", { class: "row" }, h("h2", { style: "margin:0" }, "Case brief"), h("span", { class: "chip " + (b.engine === "claude" ? "ok" : "risk") }, b.engine === "claude" ? "Reworded by Claude" : "Built from rules")));
+  card.append(h("ul", {}, b.story.map((s) => h("li", {}, s))));
+  if (b.why_flagged.length) card.append(h("h3", { class: "small mut" }, "Each reason, and the events behind it"),
+    h("ul", {}, b.why_flagged.map((w) => h("li", {}, h("b", {}, w.headline + ". "), w.detail + " Evidence: ",
+      w.evidence.map((i) => h("a", { href: "#ev" + i, onclick: () => { document.querySelectorAll("#tl li").forEach((x) => x.classList.remove("hit")); const t = $("#ev" + i); if (t) t.classList.add("hit"); } }, "#" + i + " ")),
+      w.evidence.length ? null : "none"))));
+  card.append(h("h3", { class: "small mut" }, "Draft message to the student"), h("div", { class: "msg" }, b.draft_message),
+    h("div", { style: "margin-top:6px" }, h("button", { class: "sec", onclick: () => { navigator.clipboard?.writeText(b.draft_message).then(() => banner("Copied.", "ok"), () => banner("Copy was blocked. Select the text instead.", "bad")); } }, "Copy message")));
+  box.append(card);
+}
+
+/* ---------- intake & tracker (open to students) ---------- */
+function reqCard(r) {
+  const c = h("div", { class: "card" }, h("h2", {}, r.category), h("div", { class: "small mut" }, "Understood by: " + (r.engine === "claude" ? "Claude" : "built-in rules") + (r.redacted_for_ai && r.redacted_for_ai.length ? " · removed before the AI saw it: " + r.redacted_for_ai.join(", ") : "")));
+  if (r.safety) c.append(h("div", { class: "banner bad", style: "margin-top:8px" }, "Safety concern detected. Urgency set to critical and the duty counsellor is alerted. If the student is in immediate danger call 112. Tele-MANAS (India): 14416."));
+  c.append(h("p", {}, r.summary), h("div", { class: "small" }, h("b", {}, "Urgency: "), r.urgency_label, h("br"), h("b", {}, "Needs: "), r.needs.join(", "), h("br"), h("b", {}, "Route: "), r.route.map((x) => x.dept).join(" → "), h("br"), h("b", {}, "First step: "), r.first_step));
+  return c;
+}
+async function intake(create) {
+  const text = $("#itext").value.trim();
+  if (text.length < 10) { banner("Write a sentence or two first.", "bad"); return; }
+  const r = await call("/api/intake", { method: "POST", noAuth: true, body: { text, name: $("#iname").value.trim() || "Anonymous student", programme: $("#iprog").value.trim() || "Programme not given", consent_words: $("#cw").checked, consent_counselling: $("#cc").checked, consent_ai: $("#ca").checked, create } });
+  const o = clear($("#iout")); o.append(reqCard(r.request));
+  if (create) {
+    o.append(h("div", { class: "card" }, h("h2", {}, "Case " + r.case_id + " created"), h("p", {}, "Give the student this private tracking token. It is shown only once."), h("div", { class: "msg" }, r.tracking_token),
+      h("p", { class: "small mut" }, "Staff can now see it in the Cases tab.")));
+    $("#tid").value = r.case_id; $("#ttok").value = r.tracking_token; banner("Case created.", "ok"); await refresh();
+  }
+}
+$("#ipreview").onclick = safe(() => intake(false)); $("#icreate").onclick = safe(() => intake(true));
+
+async function track() {
+  const id = $("#tid").value.trim(), tk = $("#ttok").value.trim();
+  const v = await call("/api/track/" + encodeURIComponent(id), { noAuth: true, track: tk });
+  const o = clear($("#tout"));
+  const card = h("div", { class: "card" }, h("h2", {}, v.stage), h("p", {}, h("b", {}, "With: "), v.with, h("br"), h("b", {}, "Open for: "), v.days_open + " day(s)", h("br"), h("b", {}, "Departments so far: "), v.departments_seen.join(", ")), h("p", {}, v.next_step));
+  if (v.can_check_in) card.append(h("div", { class: "row" }, h("b", {}, "Did you get the help you needed?"),
+    h("button", { onclick: safe(() => checkin(id, tk, true)) }, "Yes"), h("button", { class: "bad", onclick: safe(() => checkin(id, tk, false)) }, "No, I still need help")));
+  o.append(card);
+}
+async function checkin(id, tk, helped) { await call("/api/track/" + encodeURIComponent(id) + "/checkin", { method: "POST", noAuth: true, track: tk, body: { helped } }); banner(helped ? "Thank you. We recorded that you were helped." : "Thank you. A case manager will see this straight away.", "ok"); await track(); try { await refresh(); } catch {} }
+$("#tgo").onclick = safe(track);
+
+/* ---------- tabs and start ---------- */
+function tab(name) { document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name)); ["dash", "cases", "intake", "track"].forEach((t) => ($("#t-" + t).hidden = t !== name)); }
+document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
+$("#connect").onclick = safe(connect);
+try { $("#api").value = sessionStorage.getItem("nexus_api") || ""; } catch {}
+if (!/github\.io$/.test(location.hostname) && location.protocol.startsWith("http")) safe(connect)();
+else banner("Enter the API address of a running NEXUS server, then press Connect.", "");
+</script>
+</body>
+</html>

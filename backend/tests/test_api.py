@@ -79,3 +79,11 @@ def test_departments_and_servicenow_status(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     assert client.get("/api/servicenow/status").json()["configured"] is False
     assert client.post("/api/servicenow/sync").status_code == 503
+
+
+def test_web_console_is_served():
+    r = client.get("/app/live.html")
+    assert r.status_code == 200 and "NEXUS with ECHO" in r.text
+    assert client.get("/app/index.html").status_code == 200
+    root = client.get("/", follow_redirects=False)
+    assert root.status_code in (302, 307) and root.headers["location"] == "/app/live.html"

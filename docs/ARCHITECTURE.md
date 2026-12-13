@@ -89,6 +89,7 @@ Support being *recorded* is not the same as the student being *helped*. One day 
 | Students | A private tracking token per case, issued once at intake and stored only as a hash, sent in the `X-Track-Token` header. Intake and tracking are rate-limited per client. `/api/track` shows stage, owner, next step and departments seen; never scores or flags. `/checkin` records yes/no |
 | Audit | Every action, verdict, intake, check-in, sync and reset, with actor and role |
 | Explain | `ai.py`: `/api/cases/{id}/brief` builds a story, evidence-linked reasons (each finding points at event numbers) and a draft message from fixed templates. Optional Claude rewording (`NEXUS_AI_BRIEFS=1` + key) sees only numbered facts with counselling notes and unconsented student words masked and identifiers redacted; the answer is accepted only if every number and department it mentions appears in the facts, else the templates are used. Critical (urgency 4) cases are never model-written. `/api/insights` is deterministic cohort analytics. Every brief is audit-logged with the engine used |
+| Web console | `demo/live.html`, served by the API at `/app`: a plain-JavaScript page that calls the endpoints above. Student-supplied text is only ever set as text (never HTML); `tools/e2e_console.py` checks this with a hostile name and message |
 | Learning | Verdicts on flags (`confirmed` / `false_positive`) become training rows; `/api/learned-weights` re-fits weights once 20 cases are judged |
 
 ## Days and time zones

@@ -77,6 +77,8 @@ These numbers measure ECHO against our own definition of failure. They catch reg
 
 ## Run it
 
+**Full stack in one command:** the same server also serves a web console at `/app/live.html` (opened by `/`). It uses the real API: dashboard, queue, insights, case view with the evidence-linked brief, actions, student intake and the student tracker. `demo/index.html` is the separate self-contained demo that needs no server. A step-by-step guide for non-engineers is in [`docs/guide/`](docs/guide/) (`NEXUS-ECHO-Project-Guide.html` and `.docx`).
+
 ```bash
 # 1. The demo: just open it
 open demo/index.html                 # macOS;  Windows: start demo\index.html
@@ -88,7 +90,7 @@ python -m pytest -q
 python -m nexus.cli                  # what ECHO sees in the demo data
 python -m nexus.evaluate             # precision, recall, fairness, learned weights
 python -m nexus.sn_demo              # ServiceNow round trip against an in-memory fake instance
-NEXUS_OPEN_DEMO=1 uvicorn nexus.api:app --reload    # http://localhost:8000/docs
+NEXUS_OPEN_DEMO=1 uvicorn nexus.api:app --reload    # console: http://localhost:8000  ·  API docs: http://localhost:8000/docs
 #   Windows PowerShell:  $env:NEXUS_OPEN_DEMO="1"; uvicorn nexus.api:app --reload
 
 # 3. The ServiceNow scripts
