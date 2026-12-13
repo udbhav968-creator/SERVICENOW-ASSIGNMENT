@@ -9,3 +9,5 @@ node_modules/
 .DS_Store
 nexus.db
 demo/.privacy_check.html
+.coverage
+htmlcov/
