@@ -1,0 +1,504 @@
+[
+ {
+  "id": "C-1042",
+  "status": "open",
+  "level": "failing",
+  "score": 100,
+  "kinds": [
+   "loop",
+   "stall",
+   "silent",
+   "close",
+   "retell"
+  ],
+  "action": "own",
+  "current": "adv",
+  "path": [
+   "adv",
+   "cou",
+   "fin",
+   "adv"
+  ]
+ },
+ {
+  "id": "C-1043",
+  "status": "open",
+  "level": "failing",
+  "score": 100,
+  "kinds": [
+   "loop",
+   "stall",
+   "close",
+   "retell"
+  ],
+  "action": "own",
+  "current": "int",
+  "path": [
+   "int",
+   "reg",
+   "int"
+  ]
+ },
+ {
+  "id": "C-1051",
+  "status": "open",
+  "level": "risk",
+  "score": 42,
+  "kinds": [
+   "stall"
+  ],
+  "action": "esc",
+  "current": "dis",
+  "path": [
+   "dis"
+  ]
+ },
+ {
+  "id": "C-1055",
+  "status": "open",
+  "level": "failing",
+  "score": 85,
+  "kinds": [
+   "stall",
+   "silent"
+  ],
+  "action": "reach",
+  "current": "cou",
+  "path": [
+   "adv",
+   "cou"
+  ]
+ },
+ {
+  "id": "C-1066",
+  "status": "open",
+  "level": "failing",
+  "score": 68,
+  "kinds": [
+   "silent",
+   "stall"
+  ],
+  "action": "reach",
+  "current": "fin",
+  "path": [
+   "adv",
+   "fin"
+  ]
+ },
+ {
+  "id": "C-1060",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "fin",
+  "path": [
+   "fin"
+  ]
+ },
+ {
+  "id": "C-1061",
+  "status": "open",
+  "level": "failing",
+  "score": 78,
+  "kinds": [
+   "vno",
+   "stall"
+  ],
+  "action": "own",
+  "current": "hou",
+  "path": [
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1064",
+  "status": "open",
+  "level": "ok",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "car",
+  "path": [
+   "car"
+  ]
+ },
+ {
+  "id": "C-1070",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "reg",
+  "path": [
+   "reg",
+   "adv",
+   "reg"
+  ]
+ },
+ {
+  "id": "C-1001",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "hou",
+  "path": [
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1002",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "cou",
+  "path": [
+   "cou"
+  ]
+ },
+ {
+  "id": "C-1003",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "adv",
+  "path": [
+   "adv"
+  ]
+ },
+ {
+  "id": "C-1004",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "hou",
+  "path": [
+   "adv",
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1005",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "reg",
+  "path": [
+   "reg"
+  ]
+ },
+ {
+  "id": "C-1006",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "hou",
+  "path": [
+   "adv",
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1007",
+  "status": "open",
+  "level": "failing",
+  "score": 64,
+  "kinds": [
+   "vno",
+   "stall"
+  ],
+  "action": "own",
+  "current": "car",
+  "path": [
+   "car"
+  ]
+ },
+ {
+  "id": "C-1008",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "dis",
+  "path": [
+   "adv",
+   "dis"
+  ]
+ },
+ {
+  "id": "C-1009",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "car",
+  "path": [
+   "car"
+  ]
+ },
+ {
+  "id": "C-1010",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "int",
+  "path": [
+   "adv",
+   "int"
+  ]
+ },
+ {
+  "id": "C-1011",
+  "status": "verifying",
+  "level": "ok",
+  "score": 0,
+  "kinds": [],
+  "action": "ver",
+  "current": "adv",
+  "path": [
+   "adv"
+  ]
+ },
+ {
+  "id": "C-1012",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "adv",
+  "path": [
+   "adv"
+  ]
+ },
+ {
+  "id": "C-1013",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "hou",
+  "path": [
+   "adv",
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1014",
+  "status": "open",
+  "level": "risk",
+  "score": 50,
+  "kinds": [
+   "stall",
+   "retell"
+  ],
+  "action": "esc",
+  "current": "fin",
+  "path": [
+   "adv",
+   "fin"
+  ]
+ },
+ {
+  "id": "C-1015",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "dis",
+  "path": [
+   "dis"
+  ]
+ },
+ {
+  "id": "C-1016",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "fin",
+  "path": [
+   "fin"
+  ]
+ },
+ {
+  "id": "C-1017",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "car",
+  "path": [
+   "car"
+  ]
+ },
+ {
+  "id": "C-1018",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "car",
+  "path": [
+   "car"
+  ]
+ },
+ {
+  "id": "C-1019",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "int",
+  "path": [
+   "int"
+  ]
+ },
+ {
+  "id": "C-1020",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "hou",
+  "path": [
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1021",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "int",
+  "path": [
+   "int"
+  ]
+ },
+ {
+  "id": "C-1022",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "hou",
+  "path": [
+   "adv",
+   "hou"
+  ]
+ },
+ {
+  "id": "C-1023",
+  "status": "open",
+  "level": "risk",
+  "score": 31,
+  "kinds": [
+   "stall"
+  ],
+  "action": "esc",
+  "current": "cou",
+  "path": [
+   "cou"
+  ]
+ },
+ {
+  "id": "C-1024",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "cou",
+  "path": [
+   "cou"
+  ]
+ },
+ {
+  "id": "C-1025",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "int",
+  "path": [
+   "int"
+  ]
+ },
+ {
+  "id": "C-1026",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "cou",
+  "path": [
+   "cou"
+  ]
+ },
+ {
+  "id": "C-1027",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "fin",
+  "path": [
+   "fin"
+  ]
+ },
+ {
+  "id": "C-1028",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "dis",
+  "path": [
+   "dis"
+  ]
+ },
+ {
+  "id": "C-1029",
+  "status": "resolved",
+  "level": "resolved",
+  "score": 0,
+  "kinds": [],
+  "action": null,
+  "current": "cou",
+  "path": [
+   "cou"
+  ]
+ }
+]

@@ -1,0 +1,2136 @@
+{
+ "day": 3,
+ "cases": [
+  {
+   "id": "C-1042",
+   "name": "Ananya Rao",
+   "prog": "B.Tech CSE, year 2",
+   "cat": "Fees and wellbeing",
+   "need": "fin",
+   "u": 3,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -16,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I'm falling behind in my courses because I can't pay my hostel fees and I'm so stressed I can't sleep before exams."
+    },
+    {
+     "d": -15,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Advisor replied: suggested talking to Counselling about the stress."
+    },
+    {
+     "d": -14,
+     "t": "ref",
+     "dep": "cou",
+     "by": "f",
+     "x": "Referred to Counselling"
+    },
+    {
+     "d": -12,
+     "t": "smsg",
+     "dep": "cou",
+     "by": "s",
+     "x": "I can't sleep and I'm stressed about exams because my hostel fees are unpaid and I'm falling behind."
+    },
+    {
+     "d": -11,
+     "t": "ref",
+     "dep": "fin",
+     "by": "f",
+     "x": "Counselling intake: fees are the main stressor. Referred to Financial Aid."
+    },
+    {
+     "d": -9,
+     "t": "smsg",
+     "dep": "fin",
+     "by": "s",
+     "x": "My hostel fees are unpaid, I'm falling behind in courses and I can't sleep. Exams are close."
+    },
+    {
+     "d": -8,
+     "t": "ref",
+     "dep": "adv",
+     "by": "f",
+     "x": "Financial Aid: fee deferral needs advisor sign-off on academic standing. Referred back to Advising."
+    },
+    {
+     "d": -8,
+     "t": "done",
+     "dep": "fin",
+     "by": "sys",
+     "x": "Referral system: Financial Aid referral marked complete."
+    }
+   ]
+  },
+  {
+   "id": "C-1043",
+   "name": "Rahul Thapa",
+   "prog": "M.Sc Physics, year 1 (international)",
+   "cat": "Visa and immigration",
+   "need": "int",
+   "u": 3,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -13,
+     "t": "sub",
+     "dep": "int",
+     "by": "s",
+     "x": "My visa extension needs a bonafide certificate and enrolment letter. The FRRO deadline is in 3 weeks."
+    },
+    {
+     "d": -12,
+     "t": "ack",
+     "dep": "int",
+     "by": "f",
+     "x": "International Office: please get the enrolment letter from the Registrar."
+    },
+    {
+     "d": -12,
+     "t": "ref",
+     "dep": "reg",
+     "by": "f",
+     "x": "Referred to Registrar for enrolment letter"
+    },
+    {
+     "d": -10,
+     "t": "smsg",
+     "dep": "reg",
+     "by": "s",
+     "x": "I need an enrolment letter and bonafide certificate for my visa extension. The FRRO deadline is close."
+    },
+    {
+     "d": -7,
+     "t": "ref",
+     "dep": "int",
+     "by": "f",
+     "x": "Registrar: visa letters are issued by the International Office. Referred back."
+    },
+    {
+     "d": -7,
+     "t": "done",
+     "dep": "reg",
+     "by": "sys",
+     "x": "Referral system: Registrar referral marked complete."
+    },
+    {
+     "d": -4,
+     "t": "smsg",
+     "dep": "int",
+     "by": "s",
+     "x": "Still waiting. Registrar sent me back here. I need the enrolment letter for my visa extension before the FRRO deadline."
+    }
+   ]
+  },
+  {
+   "id": "C-1051",
+   "name": "Fatima Sheikh",
+   "prog": "B.A. Psychology, year 3",
+   "cat": "Exam accommodation",
+   "need": "dis",
+   "u": 3,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -10,
+     "t": "sub",
+     "dep": "dis",
+     "by": "s",
+     "x": "I have a documented visual impairment and need extra time and a reader for my end-semester exams starting soon."
+    },
+    {
+     "d": -9,
+     "t": "ack",
+     "dep": "dis",
+     "by": "f",
+     "x": "Disability Services: documents received, will review."
+    },
+    {
+     "d": -5,
+     "t": "smsg",
+     "dep": "dis",
+     "by": "s",
+     "x": "Following up on my exam accommodation request. Exams start soon."
+    },
+    {
+     "d": 2,
+     "t": "smsg",
+     "dep": "dis",
+     "by": "s",
+     "x": "Exams begin in 3 days and I still don't have confirmation of extra time or a reader."
+    }
+   ]
+  },
+  {
+   "id": "C-1055",
+   "name": "Arjun Nair",
+   "prog": "B.Com, year 1",
+   "cat": "Wellbeing",
+   "need": "cou",
+   "u": 4,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -7,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I haven't been to class in two weeks. Everything feels pointless and I don't know who to talk to."
+    },
+    {
+     "d": -6,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Advisor flagged a wellbeing concern."
+    },
+    {
+     "d": -6,
+     "t": "ref",
+     "dep": "cou",
+     "by": "f",
+     "x": "Urgent referral to Counselling"
+    },
+    {
+     "d": -5,
+     "t": "ack",
+     "dep": "cou",
+     "by": "f",
+     "x": "Counselling emailed an appointment booking link."
+    }
+   ]
+  },
+  {
+   "id": "C-1066",
+   "name": "Priya Das",
+   "prog": "B.Sc Nursing, year 2",
+   "cat": "Fees and funding",
+   "need": "fin",
+   "u": 3,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -5,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "My scholarship hasn't been credited and I've been told I'll be dropped from the course list."
+    },
+    {
+     "d": -4,
+     "t": "ref",
+     "dep": "fin",
+     "by": "f",
+     "x": "Referred to Financial Aid"
+    },
+    {
+     "d": -4,
+     "t": "ack",
+     "dep": "fin",
+     "by": "f",
+     "x": "Financial Aid asked the student to submit a bank details form."
+    },
+    {
+     "d": -3,
+     "t": "stf",
+     "dep": "fin",
+     "by": "f",
+     "x": "Automated email reminder about the form."
+    }
+   ]
+  },
+  {
+   "id": "C-1060",
+   "name": "Meera Iyer",
+   "prog": "B.Des, year 2",
+   "cat": "Fees and funding",
+   "need": "fin",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -9,
+     "t": "sub",
+     "dep": "fin",
+     "by": "s",
+     "x": "My father lost his job and I can't pay this semester's fees."
+    },
+    {
+     "d": -8,
+     "t": "ack",
+     "dep": "fin",
+     "by": "f",
+     "x": "Financial Aid acknowledged and booked a call."
+    },
+    {
+     "d": -6,
+     "t": "appt",
+     "dep": "fin",
+     "by": "f",
+     "x": "Call with funding officer."
+    },
+    {
+     "d": -4,
+     "t": "sup",
+     "dep": "fin",
+     "by": "f",
+     "x": "Emergency bursary of \u20b915,000 approved and fee deadline extended."
+    },
+    {
+     "d": -3,
+     "t": "vsent",
+     "dep": "fin",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -2,
+     "t": "vyes",
+     "dep": "fin",
+     "by": "s",
+     "x": "Yes, fees are paid. Thank you!"
+    }
+   ]
+  },
+  {
+   "id": "C-1061",
+   "name": "Kabir Singh",
+   "prog": "B.Tech Mechanical, year 3",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -11,
+     "t": "sub",
+     "dep": "hou",
+     "by": "s",
+     "x": "The ceiling in my hostel room leaks and the room floods when it rains. My laptop got damaged."
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing raised a maintenance ticket."
+    },
+    {
+     "d": -6,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Maintenance ticket closed: repair done."
+    },
+    {
+     "d": -6,
+     "t": "done",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Referral system: ticket marked complete."
+    },
+    {
+     "d": -4,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -2,
+     "t": "vno",
+     "dep": "hou",
+     "by": "s",
+     "x": "Nobody came. The room still floods when it rains."
+    }
+   ]
+  },
+  {
+   "id": "C-1064",
+   "name": "Zoya Khan",
+   "prog": "MBA, year 1",
+   "cat": "Careers and internships",
+   "need": "car",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -2,
+     "t": "sub",
+     "dep": "car",
+     "by": "s",
+     "x": "I want help with my CV before summer internship applications open."
+    },
+    {
+     "d": -1,
+     "t": "ack",
+     "dep": "car",
+     "by": "f",
+     "x": "Career Services booked a CV review for next week."
+    }
+   ]
+  },
+  {
+   "id": "C-1070",
+   "name": "Dev Patel",
+   "prog": "B.Sc Mathematics, year 2",
+   "cat": "Records and registration",
+   "need": "reg",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -6,
+     "t": "sub",
+     "dep": "reg",
+     "by": "s",
+     "x": "My course registration shows a subject I dropped, and it's blocking my exam hall ticket."
+    },
+    {
+     "d": -5,
+     "t": "ref",
+     "dep": "adv",
+     "by": "f",
+     "x": "Registrar: needs advisor approval for the course change."
+    },
+    {
+     "d": -4,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Advisor approved the change."
+    },
+    {
+     "d": -3,
+     "t": "ref",
+     "dep": "reg",
+     "by": "f",
+     "x": "Advisor approval sent back to Registrar."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "reg",
+     "by": "f",
+     "x": "Registration corrected and hall ticket issued."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "reg",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "reg",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1001",
+   "name": "Sana Desai",
+   "prog": "B.Com, year 1",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 2,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -9,
+     "t": "sub",
+     "dep": "hou",
+     "by": "s",
+     "x": "The water supply in my hostel block has been off for days."
+    },
+    {
+     "d": -8,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing acknowledged."
+    },
+    {
+     "d": -7,
+     "t": "appt",
+     "dep": "hou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -6,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Hostel repair or move provided."
+    },
+    {
+     "d": -5,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -4,
+     "t": "vyes",
+     "dep": "hou",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1002",
+   "name": "Arnav Reddy",
+   "prog": "BBA, year 1",
+   "cat": "Wellbeing",
+   "need": "cou",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -4,
+     "t": "sub",
+     "dep": "cou",
+     "by": "s",
+     "x": "I've been feeling very low and homesick since the semester started."
+    },
+    {
+     "d": -3,
+     "t": "ack",
+     "dep": "cou",
+     "by": "f",
+     "x": "Counselling acknowledged."
+    },
+    {
+     "d": -2,
+     "t": "appt",
+     "dep": "cou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -1,
+     "t": "sup",
+     "dep": "cou",
+     "by": "f",
+     "x": "Wellbeing support provided."
+    },
+    {
+     "d": 0,
+     "t": "vsent",
+     "dep": "cou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 1,
+     "t": "vyes",
+     "dep": "cou",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1003",
+   "name": "Aisha Naidu",
+   "prog": "M.Tech AI, year 2",
+   "cat": "Academic progress",
+   "need": "adv",
+   "u": 3,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -15,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I failed two internals and I am worried about losing my year."
+    },
+    {
+     "d": -14,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising acknowledged."
+    },
+    {
+     "d": -13,
+     "t": "sup",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic plan provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "adv",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "adv",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1004",
+   "name": "Arnav Hegde",
+   "prog": "B.A. Economics, year 1",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -12,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "My hostel roommate situation is making it impossible to study."
+    },
+    {
+     "d": -11,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -11,
+     "t": "ref",
+     "dep": "hou",
+     "by": "f",
+     "x": "Referred to Housing"
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing acknowledged."
+    },
+    {
+     "d": -9,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Hostel repair or move provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "hou",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1005",
+   "name": "Bhavna Gupta",
+   "prog": "B.Sc Chemistry, year 1",
+   "cat": "Records and registration",
+   "need": "reg",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -13,
+     "t": "sub",
+     "dep": "reg",
+     "by": "s",
+     "x": "I need an official transcript for a job application."
+    },
+    {
+     "d": -12,
+     "t": "ack",
+     "dep": "reg",
+     "by": "f",
+     "x": "Registrar acknowledged."
+    },
+    {
+     "d": -11,
+     "t": "appt",
+     "dep": "reg",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -10,
+     "t": "sup",
+     "dep": "reg",
+     "by": "f",
+     "x": "Records fix provided."
+    },
+    {
+     "d": -9,
+     "t": "vsent",
+     "dep": "reg",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -8,
+     "t": "vyes",
+     "dep": "reg",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1006",
+   "name": "Aman Hegde",
+   "prog": "B.Arch, year 1",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 1,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -18,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "My hostel roommate situation is making it impossible to study."
+    },
+    {
+     "d": -17,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -17,
+     "t": "ref",
+     "dep": "hou",
+     "by": "f",
+     "x": "Referred to Housing"
+    },
+    {
+     "d": -16,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "hou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Hostel repair or move provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "hou",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1007",
+   "name": "Pooja Chatterjee",
+   "prog": "B.Arch, year 3",
+   "cat": "Careers and internships",
+   "need": "car",
+   "u": 1,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "no",
+   "ev": [
+    {
+     "d": -9,
+     "t": "sub",
+     "dep": "car",
+     "by": "s",
+     "x": "I need help preparing for placement interviews."
+    },
+    {
+     "d": -8,
+     "t": "ack",
+     "dep": "car",
+     "by": "f",
+     "x": "Career Services acknowledged."
+    },
+    {
+     "d": -7,
+     "t": "sup",
+     "dep": "car",
+     "by": "f",
+     "x": "Career guidance provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "car",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vno",
+     "dep": "car",
+     "by": "s",
+     "x": "No, the problem is still there."
+    }
+   ]
+  },
+  {
+   "id": "C-1008",
+   "name": "Rahul Kapoor",
+   "prog": "B.Tech ECE, year 2",
+   "cat": "Exam accommodation",
+   "need": "dis",
+   "u": 3,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -11,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I broke my wrist and need a scribe for my exams."
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -10,
+     "t": "ref",
+     "dep": "dis",
+     "by": "f",
+     "x": "Referred to Disability Services"
+    },
+    {
+     "d": -9,
+     "t": "ack",
+     "dep": "dis",
+     "by": "f",
+     "x": "Disability Services acknowledged."
+    },
+    {
+     "d": -8,
+     "t": "appt",
+     "dep": "dis",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -7,
+     "t": "sup",
+     "dep": "dis",
+     "by": "f",
+     "x": "Exam accommodation provided."
+    },
+    {
+     "d": -6,
+     "t": "vsent",
+     "dep": "dis",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -5,
+     "t": "vyes",
+     "dep": "dis",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1009",
+   "name": "Varun Pillai",
+   "prog": "B.A. Economics, year 2",
+   "cat": "Careers and internships",
+   "need": "car",
+   "u": 2,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -4,
+     "t": "sub",
+     "dep": "car",
+     "by": "s",
+     "x": "I need help preparing for placement interviews."
+    },
+    {
+     "d": -3,
+     "t": "ack",
+     "dep": "car",
+     "by": "f",
+     "x": "Career Services acknowledged."
+    },
+    {
+     "d": -2,
+     "t": "appt",
+     "dep": "car",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -1,
+     "t": "sup",
+     "dep": "car",
+     "by": "f",
+     "x": "Career guidance provided."
+    },
+    {
+     "d": 0,
+     "t": "vsent",
+     "dep": "car",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 1,
+     "t": "vyes",
+     "dep": "car",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1010",
+   "name": "Varun Desai",
+   "prog": "LLB, year 1",
+   "cat": "Visa and immigration",
+   "need": "int",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -8,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I need a letter for my residence permit renewal."
+    },
+    {
+     "d": -7,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -7,
+     "t": "ref",
+     "dep": "int",
+     "by": "f",
+     "x": "Referred to International Office"
+    },
+    {
+     "d": -6,
+     "t": "ack",
+     "dep": "int",
+     "by": "f",
+     "x": "International Office acknowledged."
+    },
+    {
+     "d": -5,
+     "t": "sup",
+     "dep": "int",
+     "by": "f",
+     "x": "Visa documents provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "int",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "int",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1011",
+   "name": "Aditi Kulkarni",
+   "prog": "LLB, year 2",
+   "cat": "Academic progress",
+   "need": "adv",
+   "u": 2,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -1,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I failed two internals and I am worried about losing my year."
+    },
+    {
+     "d": 0,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising acknowledged."
+    },
+    {
+     "d": 1,
+     "t": "appt",
+     "dep": "adv",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 2,
+     "t": "sup",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic plan provided."
+    },
+    {
+     "d": 3,
+     "t": "vsent",
+     "dep": "adv",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 4,
+     "t": "vyes",
+     "dep": "adv",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1012",
+   "name": "Yash Pillai",
+   "prog": "B.Arch, year 1",
+   "cat": "Academic progress",
+   "need": "adv",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -11,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "I failed two internals and I am worried about losing my year."
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "adv",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic plan provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "adv",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "adv",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1013",
+   "name": "Ishita Joshi",
+   "prog": "M.A. English, year 1",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -12,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "My hostel roommate situation is making it impossible to study."
+    },
+    {
+     "d": -11,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -11,
+     "t": "ref",
+     "dep": "hou",
+     "by": "f",
+     "x": "Referred to Housing"
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "hou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Hostel repair or move provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "hou",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1014",
+   "name": "Nikhil Joshi",
+   "prog": "B.Arch, year 2",
+   "cat": "Fees and funding",
+   "need": "fin",
+   "u": 2,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "no",
+   "ev": [
+    {
+     "d": -11,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "My scholarship instalment still hasn't arrived."
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -10,
+     "t": "ref",
+     "dep": "fin",
+     "by": "f",
+     "x": "Referred to Financial Aid"
+    },
+    {
+     "d": -9,
+     "t": "ack",
+     "dep": "fin",
+     "by": "f",
+     "x": "Financial Aid acknowledged."
+    },
+    {
+     "d": -7,
+     "t": "smsg",
+     "dep": "fin",
+     "by": "s",
+     "x": "Any update on my request? My scholarship instalment still hasn't arrived."
+    }
+   ]
+  },
+  {
+   "id": "C-1015",
+   "name": "Gaurav Verma",
+   "prog": "B.Arch, year 3",
+   "cat": "Exam accommodation",
+   "need": "dis",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -3,
+     "t": "sub",
+     "dep": "dis",
+     "by": "s",
+     "x": "I have dyslexia and need extra time in exams."
+    },
+    {
+     "d": -2,
+     "t": "ack",
+     "dep": "dis",
+     "by": "f",
+     "x": "Disability Services acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "dis",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "dis",
+     "by": "f",
+     "x": "Exam accommodation provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "dis",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "dis",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1016",
+   "name": "Sana Naidu",
+   "prog": "B.Arch, year 2",
+   "cat": "Fees and funding",
+   "need": "fin",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -4,
+     "t": "sub",
+     "dep": "fin",
+     "by": "s",
+     "x": "My scholarship instalment still hasn't arrived."
+    },
+    {
+     "d": -3,
+     "t": "ack",
+     "dep": "fin",
+     "by": "f",
+     "x": "Financial Aid acknowledged."
+    },
+    {
+     "d": -2,
+     "t": "sup",
+     "dep": "fin",
+     "by": "f",
+     "x": "Fee or funding help provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "fin",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "fin",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1017",
+   "name": "Nisha Mehta",
+   "prog": "B.Tech ECE, year 1",
+   "cat": "Careers and internships",
+   "need": "car",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -13,
+     "t": "sub",
+     "dep": "car",
+     "by": "s",
+     "x": "I need help preparing for placement interviews."
+    },
+    {
+     "d": -12,
+     "t": "ack",
+     "dep": "car",
+     "by": "f",
+     "x": "Career Services acknowledged."
+    },
+    {
+     "d": -11,
+     "t": "sup",
+     "dep": "car",
+     "by": "f",
+     "x": "Career guidance provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "car",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "car",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1018",
+   "name": "Rohan Bose",
+   "prog": "B.Com, year 2",
+   "cat": "Careers and internships",
+   "need": "car",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -17,
+     "t": "sub",
+     "dep": "car",
+     "by": "s",
+     "x": "I need help preparing for placement interviews."
+    },
+    {
+     "d": -16,
+     "t": "ack",
+     "dep": "car",
+     "by": "f",
+     "x": "Career Services acknowledged."
+    },
+    {
+     "d": -15,
+     "t": "appt",
+     "dep": "car",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -14,
+     "t": "sup",
+     "dep": "car",
+     "by": "f",
+     "x": "Career guidance provided."
+    },
+    {
+     "d": -13,
+     "t": "vsent",
+     "dep": "car",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -12,
+     "t": "vyes",
+     "dep": "car",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1019",
+   "name": "Riya Pillai",
+   "prog": "M.Tech AI, year 1",
+   "cat": "Visa and immigration",
+   "need": "int",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -4,
+     "t": "sub",
+     "dep": "int",
+     "by": "s",
+     "x": "I need a letter for my residence permit renewal."
+    },
+    {
+     "d": -3,
+     "t": "ack",
+     "dep": "int",
+     "by": "f",
+     "x": "International Office acknowledged."
+    },
+    {
+     "d": -2,
+     "t": "appt",
+     "dep": "int",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -1,
+     "t": "sup",
+     "dep": "int",
+     "by": "f",
+     "x": "Visa documents provided."
+    },
+    {
+     "d": 0,
+     "t": "vsent",
+     "dep": "int",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 1,
+     "t": "vyes",
+     "dep": "int",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1020",
+   "name": "Bhavna Reddy",
+   "prog": "B.Arch, year 2",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -11,
+     "t": "sub",
+     "dep": "hou",
+     "by": "s",
+     "x": "My hostel roommate situation is making it impossible to study."
+    },
+    {
+     "d": -10,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing acknowledged."
+    },
+    {
+     "d": -9,
+     "t": "appt",
+     "dep": "hou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -8,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Hostel repair or move provided."
+    },
+    {
+     "d": -7,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -6,
+     "t": "vyes",
+     "dep": "hou",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1021",
+   "name": "Bhavna Mishra",
+   "prog": "M.A. English, year 3",
+   "cat": "Visa and immigration",
+   "need": "int",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -2,
+     "t": "sub",
+     "dep": "int",
+     "by": "s",
+     "x": "My passport is expiring and I need a university letter."
+    },
+    {
+     "d": -1,
+     "t": "ack",
+     "dep": "int",
+     "by": "f",
+     "x": "International Office acknowledged."
+    },
+    {
+     "d": 0,
+     "t": "appt",
+     "dep": "int",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "int",
+     "by": "f",
+     "x": "Visa documents provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "int",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "int",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1022",
+   "name": "Neha Rao",
+   "prog": "BBA, year 3",
+   "cat": "Accommodation",
+   "need": "hou",
+   "u": 3,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -4,
+     "t": "sub",
+     "dep": "adv",
+     "by": "s",
+     "x": "My hostel roommate situation is making it impossible to study."
+    },
+    {
+     "d": -3,
+     "t": "ack",
+     "dep": "adv",
+     "by": "f",
+     "x": "Academic Advising replied."
+    },
+    {
+     "d": -3,
+     "t": "ref",
+     "dep": "hou",
+     "by": "f",
+     "x": "Referred to Housing"
+    },
+    {
+     "d": -2,
+     "t": "ack",
+     "dep": "hou",
+     "by": "f",
+     "x": "Housing acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "hou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 0,
+     "t": "sup",
+     "dep": "hou",
+     "by": "f",
+     "x": "Hostel repair or move provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "hou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "hou",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1023",
+   "name": "Harsh Desai",
+   "prog": "LLB, year 3",
+   "cat": "Wellbeing",
+   "need": "cou",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -6,
+     "t": "sub",
+     "dep": "cou",
+     "by": "s",
+     "x": "I get panic attacks before presentations."
+    },
+    {
+     "d": -5,
+     "t": "ack",
+     "dep": "cou",
+     "by": "f",
+     "x": "Counselling acknowledged."
+    },
+    {
+     "d": -3,
+     "t": "smsg",
+     "dep": "cou",
+     "by": "s",
+     "x": "Any update on my request? I've been feeling very low and homesick since the semester started."
+    }
+   ]
+  },
+  {
+   "id": "C-1024",
+   "name": "Gaurav Saxena",
+   "prog": "B.Pharm, year 1",
+   "cat": "Wellbeing",
+   "need": "cou",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -10,
+     "t": "sub",
+     "dep": "cou",
+     "by": "s",
+     "x": "I get panic attacks before presentations."
+    },
+    {
+     "d": -9,
+     "t": "ack",
+     "dep": "cou",
+     "by": "f",
+     "x": "Counselling acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "cou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "cou",
+     "by": "f",
+     "x": "Wellbeing support provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "cou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "cou",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1025",
+   "name": "Harsh Naidu",
+   "prog": "M.A. English, year 3",
+   "cat": "Visa and immigration",
+   "need": "int",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -8,
+     "t": "sub",
+     "dep": "int",
+     "by": "s",
+     "x": "I need a letter for my residence permit renewal."
+    },
+    {
+     "d": -7,
+     "t": "ack",
+     "dep": "int",
+     "by": "f",
+     "x": "International Office acknowledged."
+    },
+    {
+     "d": -6,
+     "t": "appt",
+     "dep": "int",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -5,
+     "t": "sup",
+     "dep": "int",
+     "by": "f",
+     "x": "Visa documents provided."
+    },
+    {
+     "d": -4,
+     "t": "vsent",
+     "dep": "int",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -3,
+     "t": "vyes",
+     "dep": "int",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1026",
+   "name": "Manav Joshi",
+   "prog": "B.Arch, year 3",
+   "cat": "Wellbeing",
+   "need": "cou",
+   "u": 1,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -19,
+     "t": "sub",
+     "dep": "cou",
+     "by": "s",
+     "x": "I get panic attacks before presentations."
+    },
+    {
+     "d": -18,
+     "t": "ack",
+     "dep": "cou",
+     "by": "f",
+     "x": "Counselling acknowledged."
+    },
+    {
+     "d": -17,
+     "t": "sup",
+     "dep": "cou",
+     "by": "f",
+     "x": "Wellbeing support provided."
+    },
+    {
+     "d": 1,
+     "t": "vsent",
+     "dep": "cou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 2,
+     "t": "vyes",
+     "dep": "cou",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1027",
+   "name": "Manav Hegde",
+   "prog": "B.Tech ECE, year 1",
+   "cat": "Fees and funding",
+   "need": "fin",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -10,
+     "t": "sub",
+     "dep": "fin",
+     "by": "s",
+     "x": "I can't pay my semester fees before the deadline."
+    },
+    {
+     "d": -9,
+     "t": "ack",
+     "dep": "fin",
+     "by": "f",
+     "x": "Financial Aid acknowledged."
+    },
+    {
+     "d": -1,
+     "t": "appt",
+     "dep": "fin",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "fin",
+     "by": "f",
+     "x": "Fee or funding help provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "fin",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "fin",
+     "by": "s",
+     "x": "Yes, that helped. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1028",
+   "name": "Manav Bose",
+   "prog": "B.Arch, year 2",
+   "cat": "Exam accommodation",
+   "need": "dis",
+   "u": 2,
+   "consent": {
+    "words": false,
+    "couns": false
+   },
+   "out": "no",
+   "ev": [
+    {
+     "d": -16,
+     "t": "sub",
+     "dep": "dis",
+     "by": "s",
+     "x": "I have dyslexia and need extra time in exams."
+    },
+    {
+     "d": -15,
+     "t": "ack",
+     "dep": "dis",
+     "by": "f",
+     "x": "Disability Services acknowledged."
+    },
+    {
+     "d": -14,
+     "t": "appt",
+     "dep": "dis",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": -13,
+     "t": "sup",
+     "dep": "dis",
+     "by": "f",
+     "x": "Exam accommodation provided."
+    },
+    {
+     "d": -12,
+     "t": "vsent",
+     "dep": "dis",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": -11,
+     "t": "vyes",
+     "dep": "dis",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  },
+  {
+   "id": "C-1029",
+   "name": "Manav Hegde",
+   "prog": "B.Com, year 2",
+   "cat": "Wellbeing",
+   "need": "cou",
+   "u": 2,
+   "consent": {
+    "words": true,
+    "couns": false
+   },
+   "out": "yes",
+   "ev": [
+    {
+     "d": -2,
+     "t": "sub",
+     "dep": "cou",
+     "by": "s",
+     "x": "I've been feeling very low and homesick since the semester started."
+    },
+    {
+     "d": -1,
+     "t": "ack",
+     "dep": "cou",
+     "by": "f",
+     "x": "Counselling acknowledged."
+    },
+    {
+     "d": 0,
+     "t": "appt",
+     "dep": "cou",
+     "by": "f",
+     "x": "Meeting with the student."
+    },
+    {
+     "d": 1,
+     "t": "sup",
+     "dep": "cou",
+     "by": "f",
+     "x": "Wellbeing support provided."
+    },
+    {
+     "d": 2,
+     "t": "vsent",
+     "dep": "cou",
+     "by": "sys",
+     "x": "Check-in: \"Did you get the help you needed?\""
+    },
+    {
+     "d": 3,
+     "t": "vyes",
+     "dep": "cou",
+     "by": "s",
+     "x": "Yes, sorted. Thanks."
+    }
+   ]
+  }
+ ]
+}
