@@ -42,3 +42,5 @@ jobs:
       - run: make check-generated
       - name: Fuzz Python, EchoCore and the demo engine against each other
         run: python tools/fuzz_engines.py --n 3000 --demo
+      - name: Demo redacts like the Python intake and asks the AI only with consent
+        run: python tools/check_demo_privacy.py

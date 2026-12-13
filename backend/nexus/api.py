@@ -5,7 +5,10 @@ Docs: http://localhost:8000/docs
 
 Configuration (environment)
   NEXUS_DB          SQLite file (default nexus.db; ":memory:" for throwaway runs)
-  NEXUS_TOKENS      staff/case-manager/admin tokens, see nexus/auth.py. Unset = open demo mode
+  NEXUS_TOKENS      staff/case-manager/admin tokens, see nexus/auth.py. Unset = staff endpoints locked
+  NEXUS_OPEN_DEMO   "1" with no tokens: every caller is an admin (local demos only)
+  NEXUS_INTAKE_LIMIT / NEXUS_TRACK_LIMIT   requests per client per 10 minutes (default 20 / 120)
+  NEXUS_CORS_ORIGINS  comma-separated allowed origins (default "*": set it in production)
   NEXUS_CM_COUNT    case managers on duty (default 3)
   NEXUS_CM_CAPACITY open cases one case manager can own (default 8)
   ANTHROPIC_API_KEY optional: Claude for the Understand step, only with the student's consent
@@ -15,15 +18,18 @@ from __future__ import annotations
 
 import functools
 import os
+import threading
+import time
+from collections import defaultdict, deque
 from datetime import date
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import __version__
-from .auth import Principal, auth_enabled, current_principal, require
+from .auth import Principal, current_principal, mode, require
 from .echo import assess, current_department, journey_path, seen, status
 from .intake import understand
 from .model import DEPARTMENTS as D, DETECTORS, Case, Event, dept_name
@@ -91,7 +97,7 @@ def _detail(p: Principal, c: Case):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "version": __version__, "day": store.day, "auth": "tokens" if auth_enabled() else "open-demo"}
+    return {"ok": True, "version": __version__, "day": store.day, "auth": mode()}
 
 
 @app.get("/api/summary")
@@ -212,6 +218,30 @@ def audit(limit: int = Query(100, le=1000), p: Principal = Depends(current_princ
 
 # ---------------- student-facing ----------------
 
+class _RateLimit:
+    """Sliding-window limit per client address for the open (unauthenticated) endpoints. In-memory, so per
+    process: behind several workers or a proxy, enforce it at the gateway too (and trust X-Forwarded-For there)."""
+    def __init__(self):
+        self.hits: dict[str, deque] = defaultdict(deque)
+        self.lock = threading.Lock()
+
+    def check(self, key: str, limit: int, window: float = 600.0):
+        now = time.monotonic()
+        with self.lock:
+            q = self.hits[key]
+            while q and now - q[0] > window:
+                q.popleft()
+            if len(q) >= limit:
+                raise HTTPException(429, "Too many requests. Please try again in a few minutes.", headers={"Retry-After": "600"})
+            q.append(now)
+
+
+_limit = _RateLimit()
+
+
+def _client(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
 class IntakeBody(BaseModel):
     text: str = Field(min_length=10, max_length=4000)
     name: str = Field("Anonymous student", max_length=100)
@@ -223,9 +253,10 @@ class IntakeBody(BaseModel):
 
 
 @app.post("/api/intake")
-def intake(body: IntakeBody):
+def intake(body: IntakeBody, request: Request):
     """Open to students. Returns the structured request; with create=true also opens the case and
-    returns a private tracking link token (shown once)."""
+    returns a private tracking link token (shown once). Rate-limited per client (NEXUS_INTAKE_LIMIT per 10 min)."""
+    _limit.check(f"intake:{_client(request)}", int(os.environ.get("NEXUS_INTAKE_LIMIT", 20)))
     r = understand(body.text, consent_ai=body.consent_ai)
     if not body.create:
         return {"request": r}
@@ -248,17 +279,23 @@ def intake(body: IntakeBody):
             "tracking_url": f"/api/track/{cid}?token={token}"}
 
 
-def _track_or_404(case_id: str, token: str) -> Case:
+def _track_or_404(case_id: str, token: str | None, header_token: str | None, request: Request) -> Case:
+    _limit.check(f"track:{_client(request)}", int(os.environ.get("NEXUS_TRACK_LIMIT", 120)))
     c = store.get(case_id)
-    if not c or not store.check_track_token(case_id, token):
+    if not c or not store.check_track_token(case_id, header_token or token or ""):
         raise HTTPException(404, "case not found")
     return c
 
 
 @app.get("/api/track/{case_id}")
-def track(case_id: str, token: str):
+def track(case_id: str, request: Request, token: str | None = None, x_track_token: str | None = Header(default=None)):
+    """Prefer the X-Track-Token header: a token in the query string ends up in server logs and browser history."""
+    c = _track_or_404(case_id, token, x_track_token, request)
+    return _track_view(c)
+
+
+def _track_view(c: Case):
     """'Where is my case?' for the student: who has it and what happens next. No flags, no scores."""
-    c = _track_or_404(case_id, token)
     st, cur = status(c, store.day), current_department(c, store.day)
     if st == "resolved":
         stage, owner = "Resolved", dept_name(cur)
@@ -282,9 +319,10 @@ class CheckIn(BaseModel):
 
 
 @app.post("/api/track/{case_id}/checkin")
-def checkin(case_id: str, body: CheckIn, token: str):
-    """The student's own verdict. 'No' raises ECHO's strongest flag the moment it is saved."""
-    c = _track_or_404(case_id, token)
+def checkin(case_id: str, body: CheckIn, request: Request, token: str | None = None,
+            x_track_token: str | None = Header(default=None)):
+    """The student's own verdict. 'No' always makes the journey failing, so a case manager sees it at once."""
+    c = _track_or_404(case_id, token, x_track_token, request)
     with store.lock:
         cur = current_department(c, store.day)
         c.ev.append(Event(store.day, "vyes" if body.helped else "vno", cur, "s",
@@ -292,7 +330,7 @@ def checkin(case_id: str, body: CheckIn, token: str):
         c.ev.sort(key=lambda e: e.d)
         store.save_case(c)
         store.audit("student", "student", "checkin", c.id, "helped" if body.helped else "not helped")
-    return track(case_id, token)
+    return _track_view(c)
 
 
 # ---------------- simulation and integration (admin) ----------------

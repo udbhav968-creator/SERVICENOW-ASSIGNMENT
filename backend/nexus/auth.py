@@ -2,7 +2,8 @@
 
 Tokens come from NEXUS_TOKENS, comma-separated `token=role[:department][:name]`, for example:
     NEXUS_TOKENS="cm-secret=case_manager::Priya,fin-secret=staff:fin:Ravi,admin-secret=admin"
-With NEXUS_TOKENS unset the API runs in open demo mode: every caller is an admin. /health says which.
+Secure by default: with NEXUS_TOKENS unset, every staff endpoint answers 401, unless NEXUS_OPEN_DEMO=1
+is set explicitly, in which case every caller is an admin (for local demos only). /health says which mode.
 
 Roles
   admin         everything, including simulate/reset and the ServiceNow sync
@@ -49,9 +50,19 @@ def auth_enabled() -> bool:
     return bool(os.environ.get("NEXUS_TOKENS", "").strip())
 
 
+def open_demo() -> bool:
+    return not auth_enabled() and os.environ.get("NEXUS_OPEN_DEMO") == "1"
+
+
+def mode() -> str:
+    return "tokens" if auth_enabled() else "open-demo" if open_demo() else "locked"
+
+
 def current_principal(authorization: str | None = Header(default=None)) -> Principal:
-    if not auth_enabled():
+    if open_demo():
         return Principal("demo", "admin")
+    if not auth_enabled():
+        raise HTTPException(401, "No staff tokens configured. Set NEXUS_TOKENS, or NEXUS_OPEN_DEMO=1 for a local demo.")
     table = _parse(os.environ["NEXUS_TOKENS"])
     token = (authorization or "").removeprefix("Bearer ").strip()
     for known, p in table.items():

@@ -159,6 +159,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
       <label for="inText">What do you need help with?</label>
       <textarea id="inText" rows="6" placeholder="Write it the way you'd say it to a friend."></textarea>
       <div class="check"><input type="checkbox" id="cWords" checked><label for="cWords" style="margin:0;color:var(--ink)">Departments helping me may read my message, so I don't have to repeat it</label></div>
+      <div class="check"><input type="checkbox" id="cAI"><label for="cAI" style="margin:0;color:var(--ink)">An AI may read my message to route it faster. Phone numbers, emails and ID numbers are removed first</label></div>
       <div class="check"><input type="checkbox" id="cCouns"><label for="cCouns" style="margin:0;color:var(--ink)">Counselling may share a short note with other departments if it helps</label></div>
       <button class="go" id="inGo" type="submit" style="margin-top:8px">Understand my request</button>
       <span id="inStatus" class="small mut" style="margin-left:10px"></span>
@@ -224,7 +225,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
       <div class="card"><h2>Next best action</h2><div id="cNba"></div></div>
       <div class="card"><h2>What ECHO found</h2><div id="cFind"></div></div>
       <div class="card"><h2>Context passport</h2><p class="small mut" style="margin:0">What travels with the student to <span id="cCur"></span>, based on their consent.</p><ul class="pass" id="cPass"></ul></div>
-      <div class="card"><h2>Handoff brief</h2><p class="small mut">A short brief for the case manager, written from the consented case record.</p>
+      <div class="card"><h2>Handoff brief</h2><p class="small mut">A short brief for the case manager. The AI sees the journey and staff notes with identifiers removed; the student's own messages are never sent.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bGo">Write the brief</button><button id="bCopy" disabled>Copy</button></div>
         <div class="brief" id="bOut" hidden></div></div>
     </div>
@@ -676,6 +677,10 @@ function rules(t){const s=t.toLowerCase(),sc=Object.entries(KW).map(([d,ws])=>[d
 function valid(v){if(!v||typeof v!=='object')return null;const route=(Array.isArray(v.route)?v.route:[]).filter(r=>r&&D[r.dept]&&r.dept!=='dos').slice(0,3);if(!route.length)return null;
  return{category:String(v.category||'General support').slice(0,60),urgency:Math.min(4,Math.max(1,parseInt(v.urgency)||2)),summary:String(v.summary||'').slice(0,300),needs:(Array.isArray(v.needs)?v.needs:[]).map(String).slice(0,4),route:route.map(r=>({dept:r.dept,why:String(r.why||'').slice(0,140)})),safety:!!v.safety,first_step:String(v.first_step||'').slice(0,200)}}
 async function getSample(){try{return window.claude?.use?await window.claude.use('sample'):null}catch(e){return null}}
+// Same patterns as backend/nexus/intake.py _PII: personal identifiers never reach a model.
+const PII=[[/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'[EMAIL]','email'],[/\b\d{4}\s?\d{4}\s?\d{4}\b/g,'[AADHAAR]','aadhaar'],[/\b[A-Z]{5}\d{4}[A-Z]\b/g,'[PAN]','pan'],
+ [/(?:\+91[\s-]?|\b0)?\b[6-9]\d{4}[\s-]?\d{5}\b/g,'[PHONE]','phone'],[/\b(?:[A-Z]{2,4}\d{2,4}[A-Z]{0,4}\d{2,6}|\d{2}[A-Z]{2,4}\d{3,5})\b/g,'[ROLL_NO]','roll_no'],[/\b[A-Z]\d{7}\b/g,'[PASSPORT]','passport']];
+function redact(t){const found=[];for(const[rx,label,k]of PII){const n=t.replace(rx,label);if(n!==t){found.push(k);t=n}}return{text:t,found}}
 async function aiUnderstand(t){const s=await getSample();if(!s)return null;
  const codes=Object.entries(D).filter(([k])=>k!=='dos').map(([k,v])=>`${k} = ${v.n}`).join('; ');
  const prompt=`You are the "Understand" layer of NEXUS, a university student-support system in India. Read the student's message and return ONLY a JSON object with keys:
@@ -692,8 +697,10 @@ Student message:
 let draft=null;
 $('#inForm').addEventListener('submit',async ev=>{ev.preventDefault();const t=$('#inText').value.trim();if(t.length<10){$('#inStatus').textContent='Write a sentence or two first.';return}
  $('#inGo').disabled=true;$('#inStatus').textContent='Understanding…';
- let r=await aiUnderstand(t),src='Structured by Claude';if(!r){r=rules(t);src='Structured by built-in rules (AI not available here)'}
- if(SAFE.some(w=>t.toLowerCase().includes(w))){r.safety=true;r.urgency=4}
+ const ai=$('#cAI').checked,red=redact(t);
+ let r=ai?await aiUnderstand(red.text):null,src=`Structured by Claude${red.found.length?` · removed before the AI saw it: ${red.found.join(', ')}`:''}`;
+ if(!r){r=rules(t);src=ai?'Structured by built-in rules (AI not available here)':'Structured by built-in rules: the student did not allow an AI to read it'}
+ if(SAFE.some(w=>t.toLowerCase().includes(w))){r.safety=true;r.urgency=4;if(r.route[0].dept!=='cou')r.route.unshift({dept:'cou',why:'Safety concern: counselling first'})}
  draft={...r,text:t,name:$('#inName').value.trim()||'Anonymous student',prog:$('#inProg').value.trim()||'Programme not given',consent:{words:$('#cWords').checked,couns:$('#cCouns').checked}};
  $('#inGo').disabled=false;$('#inStatus').textContent='';
  $('#inOut').innerHTML=`<p class="small mut" style="margin:0">${src}</p><h2 style="margin-top:8px">${esc(r.category)}</h2>
@@ -712,7 +719,7 @@ $('#inOut').addEventListener('click',e=>{if(e.target.id!=='mk'||!draft)return;un
 document.addEventListener('click',e=>{const p=e.target.closest('[data-pre]');if(p){const x=PRE[+p.dataset.pre];$('#inText').value=x[1];$('#inName').value=['Ananya R.','Rahul T.','Sana A.','Rohit K.'][+p.dataset.pre];$('#inProg').value=['B.Tech CSE, year 2','M.Sc Physics, year 1','B.Sc Biotech, year 3','B.Com, year 1'][+p.dataset.pre]}});
 
 /* ---------- brief ---------- */
-function briefData(c,a){const cd=cur(c);return{student:c.name,programme:c.prog,category:c.cat,urgency:URG[c.u],now_with:dn(cd),journey:path(c).map(d=>dn(d)),events:seen(c).filter(e=>!(e.by==='s'&&!c.consent.words)).map(e=>`${fmt(e.d)}: ${LBL[e.t]} ${e.dep?dn(e.dep):''} — ${e.x}`),echo_findings:a.F.map(f=>f.h+': '+f.x)}}
+function briefData(c,a){const cd=cur(c);return{student:c.name,programme:c.prog,category:c.cat,urgency:URG[c.u],now_with:dn(cd),journey:path(c).map(d=>dn(d)),events:seen(c).map(e=>`${fmt(e.d)}: ${LBL[e.t]} ${e.dep?dn(e.dep):''}${e.by==='s'?'':' — '+redact(e.x).text}`),echo_findings:a.F.map(f=>f.h+': '+f.x)}}
 function fallbackBrief(c,a,A){const n=nba(a,A),p=path(c).map(d=>dn(d));return`Situation: ${c.name} (${c.prog}) needs help with ${c.cat.toLowerCase()}. Urgency: ${URG[c.u]}.
 Tried so far: ${p.join(' → ')}. ${seen(c).filter(e=>e.t==='ref').length} handoffs.
 What went wrong: ${a.F.length?a.F.map(f=>f.h.toLowerCase()).join('; '):'nothing flagged'}.
