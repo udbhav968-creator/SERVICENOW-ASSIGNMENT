@@ -515,7 +515,7 @@ function detect(c){
 }
 const MULT={1:.8,2:1,3:1.2,4:1.4};
 function assess(c){const st=status(c),F=detect(c),r=Math.min(100,Math.round(F.reduce((s,f)=>s+f.w,0)*MULT[c.u]));
- const lv=st==='resolved'?'resolved':r>=60?'failing':r>=25?'risk':'ok';return{c,st,F,r,lv}}
+ const lv=st==='resolved'?'resolved':(r>=60||F.some(f=>f.k==='vno'))?'failing':r>=25?'risk':'ok';return{c,st,F,r,lv}}
 const LV={failing:['Failing','failing'],risk:['At risk','risk'],ok:['On track','ok'],resolved:['Resolved','ok']};
 const chip=a=>`<span class="chip ${LV[a.lv][1]}">${LV[a.lv][0]}${a.lv!=='resolved'?' · '+a.r:''}</span>`;
 function loadOf(d,A){return D[d].base+A.filter(a=>a.st!=='resolved'&&cur(a.c)===d).length}

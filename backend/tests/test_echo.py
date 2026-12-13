@@ -152,3 +152,11 @@ def test_hinglish_retelling_is_recognised():
     assert similarity(a, b) >= 0.3
     c = mk([(-6, "sub", "adv", "s", a), (-5, "ref", "fin", "f"), (-4, "smsg", "fin", "s", b)])
     assert "retell" in kinds(c)
+
+
+def test_a_students_no_always_reaches_a_case_manager():
+    # low urgency, fresh case, nothing else wrong: score alone would only be 'risk'
+    c = mk([(-1, "sub", "car", "s", "need an NOC"), (0, "vno", "car", "s", "No, I still need help")], u=1)
+    a = assess(c, 0)
+    assert a.kinds() == ["vno"] and a.score < 60 and a.level == "failing"
+    assert assess(c, 0, frozenset({"vno"})).level != "failing"     # a human can still overrule it

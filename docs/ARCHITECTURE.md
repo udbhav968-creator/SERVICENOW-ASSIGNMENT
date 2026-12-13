@@ -56,7 +56,7 @@ Full column list: [`servicenow/schema/tables.json`](../servicenow/schema/tables.
 
 **Status.** *Resolved* when the student's latest verdict after the last support is "yes", or, if no support was ever recorded, when the student said "yes" anyway (they sorted it themselves). *Verifying* when support was recorded and the student has not answered. Otherwise *open*.
 
-**Score** = sum of weights × urgency multiplier (low 0.8, medium 1.0, high 1.2, critical 1.4), capped at 100. **Level**: 60+ failing, 25-59 at risk, below 25 on track. A journey the student confirmed is *resolved* and carries no flags.
+**Score** = sum of weights × urgency multiplier (low 0.8, medium 1.0, high 1.2, critical 1.4), capped at 100. **Level**: 60+ failing, 25-59 at risk, below 25 on track. One override: a student's own "no" at check-in (`vno`) always makes the journey *failing*, whatever the score, so it always reaches a case manager. A case manager can still overrule it by marking the flag a false positive. A journey the student confirmed is *resolved* and carries no flags.
 
 ### Why keyword cosine for "told the same story"
 

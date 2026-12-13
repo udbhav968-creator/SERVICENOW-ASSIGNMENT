@@ -178,7 +178,9 @@ var EchoCore = (function () {
         }
         for (i = 0, score = 0; i < findings.length; i++) { score += findings[i].w; }
         score = Math.min(100, Math.round(score * MULT[u]));
-        level = st === 'resolved' ? 'resolved' : score >= 60 ? 'failing' : score >= 25 ? 'risk' : 'ok';
+        // The student's own "no, I still need help" always reaches a case manager, whatever the score.
+        var saidNo = findings.some(function (f) { return f.k === 'vno'; });
+        level = st === 'resolved' ? 'resolved' : (score >= 60 || saidNo) ? 'failing' : score >= 25 ? 'risk' : 'ok';
         return { status: st, findings: findings, score: score, level: level, path: journeyPath(ev) };
     }
 

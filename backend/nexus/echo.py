@@ -176,7 +176,10 @@ def assess(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> As
     st = status(case, day)
     findings = detect(case, day, suppressed)
     score = min(100, math.floor(sum(f.w for f in findings) * URGENCY_MULT[case.u] + 0.5))
-    level = "resolved" if st == "resolved" else "failing" if score >= 60 else "risk" if score >= 25 else "ok"
+    # The student's own "no, I still need help" always reaches a case manager, whatever the score.
+    said_no = any(f.k == "vno" for f in findings)
+    level = ("resolved" if st == "resolved" else "failing" if score >= 60 or said_no
+             else "risk" if score >= 25 else "ok")
     return Assessment(case, st, findings, score, level)
 
 

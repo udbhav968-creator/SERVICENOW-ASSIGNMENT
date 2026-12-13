@@ -60,7 +60,7 @@ There is no public dataset of labelled student-support journeys, so [`nexus/eval
 
 | | Precision | Recall | False-positive rate |
 |---|---|---|---|
-| Alert (failing) | 100% | 79% | 0% |
+| Alert (failing) | 100% | 80% | 0% |
 | Watchlist (failing or at risk) | 86% | 99% | 16% |
 
 * Ping-pong referrals are alerted after a median of **3 days**, and a student going silent after a handoff after 2.

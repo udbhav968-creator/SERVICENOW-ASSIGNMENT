@@ -10,7 +10,7 @@ which detectors are noisy. They are not evidence from real students; case manage
 
 | Cut-off | Precision | Recall | F1 | False-positive rate |
 |---|---|---|---|---|
-| Alert (level = failing) | 100% | 79% | 89% | 0% |
+| Alert (level = failing) | 100% | 80% | 89% | 0% |
 | Watchlist (failing or at risk) | 86% | 99% | 92% | 16% |
 
 ## By scenario
@@ -22,7 +22,7 @@ which detectors are noisy. They are not evidence from real students; case manage
 | false close | yes | 100% | 100% | 5.0 |
 | ghosted by department | yes | 40% | 100% | 14 |
 | silent after handoff | yes | 100% | 100% | 2.0 |
-| fix failed | yes | 93% | 100% | 2.5 |
+| fix failed | yes | 100% | 100% | 0.0 |
 | drifting | yes | 100% | 100% | 7.5 |
 | retell and stuck | yes | 55% | 100% | 3.0 |
 | quick help | no | 0% | 0% |  |
@@ -58,10 +58,10 @@ Detectors never see cohort tags; this table shows whether outcomes differ anyway
 
 | Cohort | Journeys | Recall (alert) | False alarms: alert | False alarms: watchlist | Watchlist gap vs. no tag | 'Went quiet' on fine journeys |
 |---|---|---|---|---|---|---|
-| none | 697 | 79% | 0% | 17% | +0 pts | 12 |
+| none | 697 | 80% | 0% | 17% | +0 pts | 12 |
 | international | 59 | 81% | 0% | 14% | -3 pts | 0 |
-| disability | 97 | 80% | 0% | 19% | +2 pts | 4 |
-| low_access | 107 | 79% | 0% | 12% | -5 pts | 2 |
+| disability | 97 | 82% | 0% | 19% | +2 pts | 4 |
+| low_access | 107 | 80% | 0% | 12% | -5 pts | 2 |
 
 No cohort's false-alarm rate is more than 5 points above students with no tag.
 
