@@ -1,0 +1,21 @@
+# Render Blueprint: deploys the NEXUS API from this repo.
+# Render dashboard > New > Blueprint > pick this repository. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: nexus-echo-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.lock
+    startCommand: uvicorn nexus.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION            # pinned: Render's default is newer than the versions we test (3.10-3.13)
+        value: 3.13.5
+      - key: NEXUS_TOKENS              # Render asks for this when the Blueprint is created; see docs/DEPLOY.md
+        sync: false
+      - key: NEXUS_DB                  # the free plan has no persistent disk: state resets on restart or sleep
+        value: /tmp/nexus.db
+      - key: NEXUS_CORS_ORIGINS
+        value: https://udbhav968-creator.github.io

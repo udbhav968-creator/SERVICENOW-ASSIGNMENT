@@ -12,7 +12,8 @@ A support orchestration engine for universities, built for the ServiceNow platfo
 
 | | |
 |---|---|
-| **Live demo** | [`demo/index.html`](demo/index.html): open it in a browser, no build step. 38 invented students, a simulated clock, journeys you can click through, a student view |
+| **Live demo** | **https://udbhav968-creator.github.io/SERVICENOW-ASSIGNMENT/** (once Pages is switched on, see [DEPLOY.md](docs/DEPLOY.md)), or open [`demo/index.html`](demo/index.html) locally. 38 invented students, a simulated clock, journeys you can click through, a student view |
+| **Hosted API** | One-click Render Blueprint ([`render.yaml`](render.yaml)); interactive docs at `/docs` with an Authorize button. Setup: [docs/DEPLOY.md](docs/DEPLOY.md) |
 | **Engine and API** | [`backend/`](backend): Python and FastAPI, with SQLite, role-based access, an evaluation harness and a test suite at 97% line coverage |
 | **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, ATF, demo loader, flows and platform specs, all run in CI against a glide mock |
 | **Audit** | [`docs/AUDIT.md`](docs/AUDIT.md): what a deep audit found, what was fixed, and what is still unverified |
@@ -144,7 +145,7 @@ backend/nexus/         echo.py  orchestrate.py  intake.py  simulate.py  evaluate
 backend/tests/         tests + fixtures exported from the demo
 servicenow/            schema  script_includes  scheduled_jobs  business_rules  acls  atf  seed
                        flows  platform  tests (glide mock and Node tests)
-docs/                  AUDIT  ARCHITECTURE  EVALUATION  POSITIONING  DEMO_SCRIPT  JUDGES_QA  SURVEY  img/
+docs/                  AUDIT  ARCHITECTURE  DEPLOY  EVALUATION  POSITIONING  DEMO_SCRIPT  JUDGES_QA  SURVEY  img/
 tools/                 export_parity.py  make_crafted_fixture.py  make_servicenow_assets.py
                        fuzz_engines.py  check_demo_privacy.py
 ```

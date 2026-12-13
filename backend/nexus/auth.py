@@ -17,7 +17,11 @@ import os
 import secrets
 from dataclasses import dataclass
 
-from fastapi import Header, HTTPException
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+# Declared as a security scheme so the interactive docs (/docs) show an "Authorize" button.
+_bearer = HTTPBearer(auto_error=False, description="Staff token from NEXUS_TOKENS")
 
 ROLES = ("admin", "case_manager", "staff")
 
@@ -58,13 +62,13 @@ def mode() -> str:
     return "tokens" if auth_enabled() else "open-demo" if open_demo() else "locked"
 
 
-def current_principal(authorization: str | None = Header(default=None)) -> Principal:
+def current_principal(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> Principal:
     if open_demo():
         return Principal("demo", "admin")
     if not auth_enabled():
         raise HTTPException(401, "No staff tokens configured. Set NEXUS_TOKENS, or NEXUS_OPEN_DEMO=1 for a local demo.")
     table = _parse(os.environ["NEXUS_TOKENS"])
-    token = (authorization or "").removeprefix("Bearer ").strip()
+    token = (creds.credentials if creds else "").strip()
     for known, p in table.items():
         if token and secrets.compare_digest(known, token):
             return p
