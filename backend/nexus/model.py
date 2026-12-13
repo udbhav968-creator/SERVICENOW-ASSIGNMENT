@@ -18,6 +18,17 @@ DEPARTMENTS: dict[str, dict[str, Any]] = {
     "dos": {"name": "Dean of Students", "short": "Case mgr", "cap": 12, "resp": 1, "base": 6, "need": "Case ownership"},
 }
 
+
+
+def dept_name(code: str) -> str:
+    """Display name for a department code. Real systems contain codes we do not know: never crash on them."""
+    return DEPARTMENTS[code]["name"] if code in DEPARTMENTS else (code or "Unknown department")
+
+
+def dept_short(code: str) -> str:
+    return DEPARTMENTS[code]["short"] if code in DEPARTMENTS else (code or "Unknown")
+
+
 URGENCY_LABEL = {1: "low", 2: "medium", 3: "high", 4: "critical"}
 # Days without a meaningful staff action before a case counts as stalled.
 STALL_DAYS = {1: 7, 2: 4, 3: 2, 4: 1}

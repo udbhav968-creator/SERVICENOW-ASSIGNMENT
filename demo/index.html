@@ -353,6 +353,7 @@ const D={
  dos:{n:'Dean of Students',s:'Case mgr',cap:12,resp:1,base:6,need:'Case ownership'}
 };
 const URG={1:'low',2:'medium',3:'high',4:'critical'};
+const known=d=>Object.hasOwn(D,d),dn=d=>known(d)?D[d].n:(d||'Unknown department'),ds=d=>known(d)?D[d].s:(d||'Unknown');
 const THR={1:7,2:4,3:2,4:1};
 const AGE={1:21,2:14,3:7,4:3};
 const MEAN=new Set(['ack','stf','appt','sup','esc','ctx']);
@@ -448,12 +449,12 @@ function gen(){
  for(let i=0;i<29;i++){
   const k=pick(CATS),o=-1-Math.floor(r()*19),entry=r()<.3&&k.d!=='adv'?'adv':k.d,u=r()<.2?3:r()<.55?2:1;
   const ev=[E(o,'sub',entry,'s',pick(k.m))];let d=o;
-  if(entry!==k.d){ev.push(E(d+1,'ack',entry,'f',`${D[entry].n} replied.`),E(d+1,'ref',k.d,'f',`Referred to ${D[k.d].n}`));d+=1}
+  if(entry!==k.d){ev.push(E(d+1,'ack',entry,'f',`${dn(entry)} replied.`),E(d+1,'ref',k.d,'f',`Referred to ${dn(k.d)}`));d+=1}
   const x=r();
-  if(x<.48){ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(d+2,'appt',k.d,'f','Meeting with the student.'),E(d+3,'sup',k.d,'f',`${D[k.d].need} provided.`),E(d+4,'vsent',k.d,'sys','Check-in: "Did you get the help you needed?"'),E(d+5,'vyes',k.d,'s','Yes, sorted. Thanks.'))}
-  else if(x<.72){ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(Math.max(d+2,-1),'appt',k.d,'f','Meeting with the student.'),E(Math.max(d+4,1),'sup',k.d,'f',`${D[k.d].need} provided.`))}
-  else if(x<.86){ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(d+2,'sup',k.d,'f',`${D[k.d].need} provided.`))}
-  else{ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(d+3,'smsg',k.d,'s','Any update on my request? '+pick(k.m)))}
+  if(x<.48){ev.push(E(d+1,'ack',k.d,'f',`${dn(k.d)} acknowledged.`),E(d+2,'appt',k.d,'f','Meeting with the student.'),E(d+3,'sup',k.d,'f',`${D[k.d].need} provided.`),E(d+4,'vsent',k.d,'sys','Check-in: "Did you get the help you needed?"'),E(d+5,'vyes',k.d,'s','Yes, sorted. Thanks.'))}
+  else if(x<.72){ev.push(E(d+1,'ack',k.d,'f',`${dn(k.d)} acknowledged.`),E(Math.max(d+2,-1),'appt',k.d,'f','Meeting with the student.'),E(Math.max(d+4,1),'sup',k.d,'f',`${D[k.d].need} provided.`))}
+  else if(x<.86){ev.push(E(d+1,'ack',k.d,'f',`${dn(k.d)} acknowledged.`),E(d+2,'sup',k.d,'f',`${D[k.d].need} provided.`))}
+  else{ev.push(E(d+1,'ack',k.d,'f',`${dn(k.d)} acknowledged.`),E(d+3,'smsg',k.d,'s','Any update on my request? '+pick(k.m)))}
   out.push({id:'C-'+(1001+i),name:pick(FN)+' '+pick(LN),prog:pick(PR)+', year '+(1+Math.floor(r()*3)),cat:k.c,need:k.d,u,consent:{words:r()<.8,couns:false},out:r()<.85?'yes':'no',ev});
  }
  return out;
@@ -485,30 +486,30 @@ function detect(c){
  const owned=!!le&&(!lr||le.d>=lr.d);const p=path(c);const hasSup=E.some(e=>e.t==='sup');
  if(!owned){
   const s=new Set();let loop=null;p.forEach(d=>{if(s.has(d)&&!loop)loop=d;s.add(d)});
-  if(loop)F.push({k:'loop',w:35,h:'Circular referral',x:`Sent back to ${D[loop].n}: ${p.map(d=>D[d].s).join(' → ')}`});
+  if(loop)F.push({k:'loop',w:35,h:'Circular referral',x:`Sent back to ${dn(loop)}: ${p.map(d=>ds(d)).join(' → ')}`});
   else if(refs.length>=3&&!hasSup)F.push({k:'chain',w:25,h:'Long referral chain',x:`${refs.length} handoffs and no support delivered`});
-  const dn=last(E,'done');
-  if(dn&&!E.some(e=>e.t==='sup'&&e.d>=dn.d))F.push({k:'close',w:25,h:'Marked complete, nobody helped',x:`The referral system closed this on ${fmt(dn.d)}, but no support was ever recorded`});
+  const dEv=last(E,'done');
+  if(dEv&&!E.some(e=>e.t==='sup'&&e.d>=dEv.d))F.push({k:'close',w:25,h:'Marked complete, nobody helped',x:`The referral system closed this on ${fmt(dEv.d)}, but no support was ever recorded`});
  }
  const ls=last(E,'sup'),vn=last(E,'vno');
- if(vn&&(!ls||vn.d>=ls.d)&&!(le&&le.d>=vn.d))F.push({k:'vno',w:45,h:"Student says the help didn't work",x:`“${vn.x}”`});
+ if(vn&&(!ls||vn.d>=ls.d)&&!(le&&le.d>=vn.d))F.push({k:'vno',w:45,h:"Student says the help didn't work",x:'The student answered “no” when asked if they got the help they needed.'});
  if(st!=='verifying'){
   const an=E.filter(e=>MEAN.has(e.t)||e.t==='ref'||e.t==='sub').at(-1);const g=S.day-an.d;
   if(g>THR[c.u])F.push({k:'stall',w:15+Math.min(20,g*2),h:`No progress for ${g} days`,x:`Last real action was on ${fmt(an.d)}. The limit for ${URG[c.u]} urgency is ${THR[c.u]} day${THR[c.u]>1?'s':''}.`});
  }else{
   const vs=E.filter(e=>e.t==='vsent'&&e.d>=ls.d).at(-1);
-  if(!vs&&S.day-ls.d>=2)F.push({k:'unver',w:12,h:'Help recorded, never checked',x:`${D[ls.dep].n} recorded support on ${fmt(ls.d)}. Nobody has asked the student if it worked.`});
+  if(!vs&&S.day-ls.d>=2)F.push({k:'unver',w:12,h:'Help recorded, never checked',x:`${dn(ls.dep)} recorded support on ${fmt(ls.d)}. Nobody has asked the student if it worked.`});
   if(vs&&S.day-vs.d>=4)F.push({k:'unver',w:10,h:'No answer to the check-in',x:`Check-in sent ${S.day-vs.d} days ago with no reply`});
  }
  const stu=E.filter(e=>e.by==='s').at(-1),ho=[...refs,...escs].sort((a,b)=>a.d-b.d).at(-1),sf=last(E,'stf');
  if(ho&&stu&&stu.d<ho.d&&st!=='verifying'){
   const an=Math.max(ho.d,sf?sf.d:-1e9),g=S.day-an;
-  if(g>=(c.u>=4?2:3)){if(RESOLVED.test(stu.x.toLowerCase()))F.push({k:'quiet',w:8,h:'Quiet, possibly sorted',x:`Last message sounded resolved (“${stu.x.slice(0,60)}”). Ask before chasing.`});else F.push({k:'silent',w:c.u>=3?30:20,h:'Student went quiet after handoff',x:`No reply since being sent to ${D[ho.dep].n} ${S.day-ho.d} days ago`})}
+  if(g>=(c.u>=4?2:3)){if(RESOLVED.test(stu.x.toLowerCase()))F.push({k:'quiet',w:8,h:'Quiet, possibly sorted',x:'Their last message sounded resolved, so check in before chasing.'});else F.push({k:'silent',w:c.u>=3?30:20,h:'Student went quiet after handoff',x:`No reply since being sent to ${dn(ho.dep)} ${S.day-ho.d} days ago`})}
  }
  const ms=E.filter(e=>e.by==='s'&&(e.t==='sub'||e.t==='smsg'));let k=0,lre=null;const dd=new Set();
  ms.forEach((m,i)=>{if(ms.slice(0,i).some(o=>o.dep!==m.dep&&sim(o.x,m.x)>=.3)){k++;lre=m;dd.add(m.dep);ms.slice(0,i).forEach(o=>dd.add(o.dep))}});
  const cx=last(E,'ctx');
- if(k&&!(cx&&cx.d>=lre.d)&&!(le&&le.d>=lre.d))F.push({k:'retell',w:10+5*k,h:`Told the same story ${k+1} times`,x:`Near-identical messages to ${[...dd].map(d=>D[d].n).join(', ')}`});
+ if(k&&!(cx&&cx.d>=lre.d)&&!(le&&le.d>=lre.d))F.push({k:'retell',w:10+5*k,h:`Told the same story ${k+1} times`,x:`Near-identical messages to ${[...dd].map(d=>dn(d)).join(', ')}`});
  const age=S.day-E[0].d;
  if(st==='open'&&!hasSup&&!owned&&age>AGE[c.u])F.push({k:'drift',w:20+Math.min(15,age-AGE[c.u]),h:`No help after ${age} days`,x:`Asked for help ${age} days ago and has been through ${new Set(p).size} department(s), but nobody has delivered support yet. The limit for ${URG[c.u]} urgency is ${AGE[c.u]} days.`});
  return F.sort((a,b)=>b.w-a.w);
@@ -518,18 +519,18 @@ function assess(c){const st=status(c),F=detect(c),r=Math.min(100,Math.round(F.re
  const lv=st==='resolved'?'resolved':(r>=60||F.some(f=>f.k==='vno'))?'failing':r>=25?'risk':'ok';return{c,st,F,r,lv}}
 const LV={failing:['Failing','failing'],risk:['At risk','risk'],ok:['On track','ok'],resolved:['Resolved','ok']};
 const chip=a=>`<span class="chip ${LV[a.lv][1]}">${LV[a.lv][0]}${a.lv!=='resolved'?' · '+a.r:''}</span>`;
-function loadOf(d,A){return D[d].base+A.filter(a=>a.st!=='resolved'&&cur(a.c)===d).length}
+function loadOf(d,A){return (known(d)?D[d].base:0)+A.filter(a=>a.st!=='resolved'&&cur(a.c)===d).length}
 
 /* ---------- Orchestrate ---------- */
 function nba(a,A){
  const c=a.c,k=new Set(a.F.map(f=>f.k)),cd=cur(c),p=[...new Set(path(c))].filter(d=>d!=='dos');
- const names=p.map(d=>D[d].n).join(', ');
+ const names=p.map(d=>dn(d)).join(', ');
  if(k.has('vno'))return{k:'own',h:'Reopen and assign one case manager',why:`The student told us the fix didn't work. One named owner from the Dean of Students office follows it through instead of another ticket.`};
  if(k.has('loop')||k.has('chain')||k.has('close'))return{k:'own',h:'Stop the loop: one owner and a joint meeting',why:`${p.length} departments have each handed this on. A case manager owns it and books one meeting with ${names}.`};
  if(k.has('silent'))return c.u>=3?{k:'reach',h:'Welfare check: call or SMS the student today',why:`${URG[c.u][0].toUpperCase()+URG[c.u].slice(1)} urgency and no reply since the handoff. Email alone isn't reaching them.`}:{k:'reach',h:'Send a friendly nudge with one clear next step',why:'The student stopped replying after being referred. A short message with a booked slot usually restarts it.'};
  if(k.has('quiet'))return{k:'ver',h:'Check in: they may already be sorted',why:'The student stopped replying, but their last message sounded resolved. Ask before chasing.'};
- if(k.has('stall')||k.has('drift')){const l=loadOf(cd,A),pc=Math.round(l/D[cd].cap*100);return{k:'esc',h:`Escalate to the ${D[cd].n} lead, 24-hour deadline`,why:`${D[cd].n} is at ${pc}% of capacity and usually replies in ${D[cd].resp} days, but this case has waited longer than its urgency allows.`}}
- if(k.has('retell'))return{k:'ctx',h:`Share the context passport with ${D[cd].n}`,why:"The student has explained the same problem more than once. Sharing the consented summary means they won't have to again."};
+ if(k.has('stall')||k.has('drift')){if(!known(cd))return{k:'esc',h:`Escalate to the ${dn(cd)} lead, 24-hour deadline`,why:'This case has waited longer than its urgency allows.'};const l=loadOf(cd,A),pc=Math.round(l/D[cd].cap*100);return{k:'esc',h:`Escalate to the ${dn(cd)} lead, 24-hour deadline`,why:`${dn(cd)} is at ${pc}% of capacity and usually replies in ${D[cd].resp} days, but this case has waited longer than its urgency allows.`}}
+ if(k.has('retell'))return{k:'ctx',h:`Share the context passport with ${dn(cd)}`,why:"The student has explained the same problem more than once. Sharing the consented summary means they won't have to again."};
  if(a.st==='verifying')return{k:'ver',h:'Ask the student if it worked',why:'Support is recorded, but only the student can confirm it helped.'};
  if(a.st==='resolved')return{k:null,h:'Closed and verified',why:'The student confirmed they got the help they needed.'};
  return{k:null,h:'Keep watching',why:'The journey is moving within its time limits. ECHO checks it again every day.'};
@@ -537,12 +538,12 @@ function nba(a,A){
 const SUP={fin:'Fee deferral approved and bursary application fast-tracked.',adv:'Recovery study plan agreed with the advisor.',cou:'Counselling sessions started.',reg:'Records corrected.',dis:'Extra time and a reader confirmed for all exams.',hou:'Repair verified in person and temporary room provided.',int:'Enrolment and bonafide letters issued for the FRRO.',car:'CV reviewed and placement prep booked.'};
 function apply(kind,c,A){
  undo.push(JSON.stringify(S));if(undo.length>30)undo.shift();
- const d=S.day,cd=cur(c),p=[...new Set(path(c))].filter(x=>x!=='dos'),names=p.map(x=>D[x].n).join(', ');let msg='';
+ const d=S.day,cd=cur(c),p=[...new Set(path(c))].filter(x=>x!=='dos'),names=p.map(x=>dn(x)).join(', ');let msg='';
  const add=(...e)=>c.ev.push(...e);
  if(kind==='own'){add(E(d,'esc','dos','f',`Case manager assigned as single owner. Joint meeting booked with ${names}.`),E(d+1,'appt','dos','f',`Joint meeting held with ${names} and the student.`),E(d+2,'sup',c.need,'f',SUP[c.need]));msg='Case manager assigned. Joint meeting booked for tomorrow.'}
- if(kind==='reach'){add(E(d,'stf',cd,'f','Case manager called and sent an SMS with a booked appointment slot.'),E(d+1,'smsg',cd,'s',"Sorry, I wasn't checking email. Yes, I can come tomorrow."),E(d+2,'appt',cd,'f',`Appointment with ${D[cd].n}.`));msg='Welfare call logged. ECHO will watch for a reply.'}
- if(kind==='esc'){add(E(d,'esc',cd,'f',`Escalated to the ${D[cd].n} lead with a 24-hour deadline.`),E(d+1,'appt',cd,'f',`${D[cd].n} lead met the student.`),E(d+2,'sup',cd,'f',SUP[cd]||SUP[c.need]));msg=`Escalated to the ${D[cd].n} lead.`}
- if(kind==='ctx'){add(E(d,'ctx',cd,'sys',`Consented case summary shared with ${D[cd].n}. The student won't need to repeat their story.`));msg=`Context passport shared with ${D[cd].n}.`}
+ if(kind==='reach'){add(E(d,'stf',cd,'f','Case manager called and sent an SMS with a booked appointment slot.'),E(d+1,'smsg',cd,'s',"Sorry, I wasn't checking email. Yes, I can come tomorrow."),E(d+2,'appt',cd,'f',`Appointment with ${dn(cd)}.`));msg='Welfare call logged. ECHO will watch for a reply.'}
+ if(kind==='esc'){add(E(d,'esc',cd,'f',`Escalated to the ${dn(cd)} lead with a 24-hour deadline.`),E(d+1,'appt',cd,'f',`${dn(cd)} lead met the student.`),E(d+2,'sup',cd,'f',SUP[cd]||SUP[c.need]));msg=`Escalated to the ${dn(cd)} lead.`}
+ if(kind==='ctx'){add(E(d,'ctx',cd,'sys',`Consented case summary shared with ${dn(cd)}. The student won't need to repeat their story.`));msg=`Context passport shared with ${dn(cd)}.`}
  if(kind==='ver'){add(E(d,'vsent',cd,'sys','Check-in: "Did you get the help you needed?"'),c.out==='no'?E(d+1,'vno',cd,'s',"Not really, it's still not sorted."):E(d+1,'vyes',cd,'s','Yes, it is sorted now. Thank you.'));msg='Check-in sent to the student.'}
  c.ev.sort((a,b)=>a.d-b.d);save();render();toast(msg);
 }
@@ -567,7 +568,7 @@ function drawMap(svg,c,lv){
  const ci=ix(p.at(-1)),ei=n-1,endCol=st==='resolved'?'var(--sky)':bad?'var(--rose)':'var(--dusk)',mk=st==='resolved'?'s':bad?'r':'d';
  if(ci===ei-1)line(ci,ei,endCol,mk,st!=='resolved','');else arc(ci,ei,true,endCol,mk,'',st!=='resolved');
  nodes.forEach((d,i)=>{const x=X(i)-nw/2,isCur=i===ci&&st!=='resolved';
-  const lab=d==='stu'?'Student':d==='end'?(st==='resolved'?'Helped ✓':st==='verifying'?'Checking…':bad?'No help yet':'In progress'):D[d].s;
+  const lab=d==='stu'?'Student':d==='end'?(st==='resolved'?'Helped ✓':st==='verifying'?'Checking…':bad?'No help yet':'In progress'):ds(d);
   const stroke=d==='end'?endCol:isCur?(bad?'var(--rose)':'var(--sky)'):'var(--line)';
   s+=`<rect x="${x}" y="${cy-nh/2}" width="${nw}" height="${nh}" rx="12" style="fill:${d==='end'?'var(--bg)':'var(--pan2)'};stroke:${stroke};stroke-width:${isCur||d==='end'?2.5:1.5}"/><text x="${X(i)}" y="${cy+5}" text-anchor="middle" style="fill:${d==='end'?endCol:'var(--ink)'};font-size:14px;font-weight:${isCur?600:500}">${esc(lab)}</text>`;
 });
@@ -595,9 +596,9 @@ function command(A){
 
 function journeys(A){
  const q=$('#q').value.trim().toLowerCase(),f=$('#fl').value;
- const L=A.filter(a=>(!f||a.lv===f)&&(!q||[a.c.id,a.c.name,a.c.cat,D[cur(a.c)].n].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.lv==='resolved'?-1:b.r)-(a.lv==='resolved'?-1:a.r));
+ const L=A.filter(a=>(!f||a.lv===f)&&(!q||[a.c.id,a.c.name,a.c.cat,dn(cur(a.c))].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.lv==='resolved'?-1:b.r)-(a.lv==='resolved'?-1:a.r));
  $('#jcount').textContent=`${L.length} of ${A.length} journeys`;
- $('#jt tbody').innerHTML=L.map(a=>`<tr data-id="${a.c.id}"><td><a href="#case-${a.c.id.slice(2)}">${a.c.id}</a></td><td>${esc(a.c.name)}</td><td>${esc(a.c.cat)}</td><td>${D[cur(a.c)].n}</td><td>${chip(a)}</td><td class="mut">${esc(a.F[0]?.h||'')}</td></tr>`).join('');
+ $('#jt tbody').innerHTML=L.map(a=>`<tr data-id="${a.c.id}"><td><a href="#case-${a.c.id.slice(2)}">${a.c.id}</a></td><td>${esc(a.c.name)}</td><td>${esc(a.c.cat)}</td><td>${dn(cur(a.c))}</td><td>${chip(a)}</td><td class="mut">${esc(a.F[0]?.h||'')}</td></tr>`).join('');
 }
 
 let curCase=null,briefTxt='';
@@ -609,13 +610,13 @@ function caseView(A,id){
  $('#cRisk').innerHTML=chip(a);$('#cStatus').textContent={open:'Open',verifying:'Support given, verifying',resolved:'Resolved and confirmed by student'}[a.st];
  drawMap($('#cMap'),c,a.lv);
  const fut=c.ev.filter(e=>e.d>S.day&&(e.t==='appt')&&e.by==='f');
- $('#cTl').innerHTML=[...seen(c)].reverse().map(e=>{const cls=e.by==='s'?'s':e.t==='sup'||e.t==='vyes'?'sup':e.t==='vno'||e.t==='done'?'bad':'';const who=['ref','ack','smsg','appt','sup','ctx'].includes(e.t)?' '+D[e.dep].n:e.t==='esc'?' '+D[e.dep].n:'';
+ $('#cTl').innerHTML=[...seen(c)].reverse().map(e=>{const cls=e.by==='s'?'s':e.t==='sup'||e.t==='vyes'?'sup':e.t==='vno'||e.t==='done'?'bad':'';const who=['ref','ack','smsg','appt','sup','ctx'].includes(e.t)?' '+dn(e.dep):e.t==='esc'?' '+dn(e.dep):'';
   const txt=e.by==='s'&&!c.consent.words&&e.t!=='vyes'&&e.t!=='vno'?'Message withheld: student did not consent to sharing their words.':e.x;
-  return`<li class="${cls}"><time>${fmt(e.d)}</time><span class="dot"></span><div><b>${LBL[e.t]}${esc(who)}</b><p>${esc(txt)}</p></div></li>`}).join('')+fut.map(e=>`<li class="fut"><time>${fmt(e.d)}</time><span class="dot"></span><div><b>Scheduled: ${D[e.dep].n}</b><p>${esc(e.x)}</p></div></li>`).join('');
+  return`<li class="${cls}"><time>${fmt(e.d)}</time><span class="dot"></span><div><b>${LBL[e.t]}${esc(who)}</b><p>${esc(txt)}</p></div></li>`}).join('')+fut.map(e=>`<li class="fut"><time>${fmt(e.d)}</time><span class="dot"></span><div><b>Scheduled: ${dn(e.dep)}</b><p>${esc(e.x)}</p></div></li>`).join('');
  const n=nba(a,A);
  $('#cNba').innerHTML=`<div class="nba"><h3>${esc(n.h)}</h3><p class="small" style="margin-top:8px">${esc(n.why)}</p>${n.k?`<button class="go" data-act="${n.k}" data-id="${c.id}">Do it now</button>`:''}</div>`;
  $('#cFind').innerHTML=a.F.length?a.F.map(f=>`<div class="find ${a.lv==='failing'?'':'l'}"><b>${esc(f.h)}</b><p>${esc(f.x)}</p></div>`).join(''):`<p class="mut">${a.st==='resolved'?'Nothing to flag. The student confirmed the help worked.':'No warning signs. The journey is within its time limits.'}</p>`;
- $('#cCur').textContent=D[cd].n;$('#cTrack').href='#track-'+id;
+ $('#cCur').textContent=dn(cd);$('#cTrack').href='#track-'+id;
  const isC=cd==='cou';
  $('#cPass').innerHTML=[['Structured summary and urgency',true],['Departments seen and actions taken',true],["Student's own words",c.consent.words],['Counselling note',c.consent.couns||isC]].map(([l,ok])=>`<li><span>${l}</span><span class="${ok?'ok':'failing'}">${ok?'Shared':'Withheld · no consent'}</span></li>`).join('');
 }
@@ -627,11 +628,11 @@ function trackView(A,id){
  const pick=$('#trkPick');if(!pick.options.length||pick.options.length!==S.cases.length)pick.innerHTML=S.cases.map(c=>`<option value="${c.id.slice(2)}">${esc(c.name)} · ${esc(c.cat)}</option>`).join('');
  id=id||pick.value||'1042';pick.value=id;
  const a=A.find(x=>x.c.id==='C-'+id);if(!a)return;const c=a.c,cd=cur(c);
- const stage=a.st==='resolved'?'Resolved':a.st==='verifying'?'Help given: did it work?':cd==='dos'?'A named case manager is handling your case':`With ${D[cd].n}`;
+ const stage=a.st==='resolved'?'Resolved':a.st==='verifying'?'Help given: did it work?':cd==='dos'?'A named case manager is handling your case':`With ${dn(cd)}`;
  const nxt=c.ev.filter(e=>e.d>S.day&&e.t==='appt').sort((x,y)=>x.d-y.d)[0];
- const deps=[...new Set(path(c))].map(d=>D[d].n);
+ const deps=[...new Set(path(c))].map(d=>dn(d));
  $('#trkPhone').innerHTML=`<div class="k">Case ${esc(c.id)} · opened ${fmt(c.ev[0].d)}</div><h3>${esc(stage)}</h3>
-  <div class="k">Who has it</div><div class="v">${cd==='dos'?'Dean of Students office':esc(D[cd].n)}</div>
+  <div class="k">Who has it</div><div class="v">${cd==='dos'?'Dean of Students office':esc(dn(cd))}</div>
   <div class="k">Next step</div><div class="v">${nxt?`Appointment on ${fmt(nxt.d)}`:a.st==='resolved'?'Nothing. Glad it is sorted.':'You will hear from them soon.'}</div>
   <div class="k">Offices involved so far</div><div class="deps">${deps.map(d=>`<span>${esc(d)}</span>`).join('')}</div>
   ${a.st==='resolved'?'<p class="done">Thanks for telling us it worked.</p>':`<div class="ask"><b>Did you get the help you needed?</b><button class="yes" data-chk="yes" data-id="${c.id}">Yes, it's sorted</button><button data-chk="no" data-id="${c.id}">No, I still need help</button></div>`}`;
@@ -640,8 +641,8 @@ function trackView(A,id){
 function deps(A){
  const fl=A.filter(a=>a.lv==='failing'||a.lv==='risk');
  const rows=Object.keys(D).map(d=>{const l=loadOf(d,A),pc=l/D[d].cap,st=fl.filter(a=>cur(a.c)===d).length,out=A.reduce((s,a)=>s+path(a.c).slice(0,-1).filter(x=>x===d).length,0);return{d,l,pc,st,out}}).sort((a,b)=>b.st-a.st||b.pc-a.pc);
- const w=rows[0];$('#dTitle').textContent=w.st?`${D[w.d].n} holds the most flagged journeys`:'Where journeys get stuck';
- $('#deps').innerHTML=rows.map(r=>`<div class="dep"><span><b style="font-size:18px;font-family:Inter;font-weight:600">${D[r.d].n}</b></span><div><div class="load"><i class="${r.pc>.85?'hot':''}" style="width:${Math.min(100,r.pc*100)}%"></i></div><small>${r.l} of ${D[r.d].cap} · ${Math.round(r.pc*100)}%</small></div><div><b class="${r.st?'failing':''}">${r.st}</b><small>flagged</small></div><div><b>${D[r.d].resp} d</b><small>average</small></div><div><b>${r.out}</b><small>handoffs out</small></div></div>`).join('');
+ const w=rows[0];$('#dTitle').textContent=w.st?`${dn(w.d)} holds the most flagged journeys`:'Where journeys get stuck';
+ $('#deps').innerHTML=rows.map(r=>`<div class="dep"><span><b style="font-size:18px;font-family:Inter;font-weight:600">${dn(r.d)}</b></span><div><div class="load"><i class="${r.pc>.85?'hot':''}" style="width:${Math.min(100,r.pc*100)}%"></i></div><small>${r.l} of ${D[r.d].cap} · ${Math.round(r.pc*100)}%</small></div><div><b class="${r.st?'failing':''}">${r.st}</b><small>flagged</small></div><div><b>${D[r.d].resp} d</b><small>average</small></div><div><b>${r.out}</b><small>handoffs out</small></div></div>`).join('');
 }
 
 function render(){
@@ -698,21 +699,21 @@ $('#inForm').addEventListener('submit',async ev=>{ev.preventDefault();const t=$(
  $('#inOut').innerHTML=`<p class="small mut" style="margin:0">${src}</p><h2 style="margin-top:8px">${esc(r.category)}</h2>
  ${r.safety?`<div class="crisis"><b>Safety concern detected.</b> Urgency set to critical and the duty counsellor is alerted. If the student is in immediate danger call <b>112</b>. Tele-MANAS mental health helpline (India): <b>14416</b>.</div>`:''}
  <dl class="kv"><dt>Urgency</dt><dd><span class="chip ${r.urgency>=3?'failing':r.urgency===2?'risk':'ok'}">${URG[r.urgency]}</span></dd><dt>Summary</dt><dd>${esc(r.summary)}</dd><dt>Needs</dt><dd>${r.needs.map(esc).join(' · ')}</dd>
- <dt>Route</dt><dd><div class="route">${r.route.map((x,i)=>`${i?'<span class="mut">then</span>':''}<b>${D[x.dept].n}</b>`).join('')}</div><p class="small mut" style="margin-top:6px">${r.route.map(x=>esc(x.why)).join(' · ')}</p></dd>
+ <dt>Route</dt><dd><div class="route">${r.route.map((x,i)=>`${i?'<span class="mut">then</span>':''}<b>${dn(x.dept)}</b>`).join('')}</div><p class="small mut" style="margin-top:6px">${r.route.map(x=>esc(x.why)).join(' · ')}</p></dd>
  <dt>First step</dt><dd>${esc(r.first_step)}</dd><dt>Shared</dt><dd class="small">${draft.consent.words?'Summary and student\'s words':'Summary only'}${draft.consent.couns?', plus counselling note':''}</dd></dl>
  <button class="go" id="mk">Create case and route it</button>`;
 });
 $('#inOut').addEventListener('click',e=>{if(e.target.id!=='mk'||!draft)return;undo.push(JSON.stringify(S));
  const r=draft,id='C-'+(S.next++),d=S.day,f=r.route[0].dept,ev=[E(d,'sub',f,'s',r.text)];
- if(r.route.length>1)ev.push(E(d,'ctx',f,'sys',`Context passport shared with ${r.route.map(x=>D[x.dept].n).join(' and ')} at intake.`));
- ev.push(E(d+1,'ack',f,'f',`${D[f].n} acknowledged and booked a first contact.`));
+ if(r.route.length>1)ev.push(E(d,'ctx',f,'sys',`Context passport shared with ${r.route.map(x=>dn(x.dept)).join(' and ')} at intake.`));
+ ev.push(E(d+1,'ack',f,'f',`${dn(f)} acknowledged and booked a first contact.`));
  S.cases.unshift({id,name:r.name,prog:r.prog,cat:r.category,need:f,u:r.urgency,consent:r.consent,out:'yes',ev});save();draft=null;
- $('#inForm').reset();$('#inOut').innerHTML='<div class="empty"><div><h3>Case created</h3></div></div>';location.hash='#case-'+id.slice(2);toast(`${id} created and routed to ${D[f].n}.`)});
+ $('#inForm').reset();$('#inOut').innerHTML='<div class="empty"><div><h3>Case created</h3></div></div>';location.hash='#case-'+id.slice(2);toast(`${id} created and routed to ${dn(f)}.`)});
 document.addEventListener('click',e=>{const p=e.target.closest('[data-pre]');if(p){const x=PRE[+p.dataset.pre];$('#inText').value=x[1];$('#inName').value=['Ananya R.','Rahul T.','Sana A.','Rohit K.'][+p.dataset.pre];$('#inProg').value=['B.Tech CSE, year 2','M.Sc Physics, year 1','B.Sc Biotech, year 3','B.Com, year 1'][+p.dataset.pre]}});
 
 /* ---------- brief ---------- */
-function briefData(c,a){const cd=cur(c);return{student:c.name,programme:c.prog,category:c.cat,urgency:URG[c.u],now_with:D[cd].n,journey:path(c).map(d=>D[d].n),events:seen(c).filter(e=>!(e.by==='s'&&!c.consent.words)).map(e=>`${fmt(e.d)}: ${LBL[e.t]} ${e.dep?D[e.dep].n:''} — ${e.x}`),echo_findings:a.F.map(f=>f.h+': '+f.x)}}
-function fallbackBrief(c,a,A){const n=nba(a,A),p=path(c).map(d=>D[d].n);return`Situation: ${c.name} (${c.prog}) needs help with ${c.cat.toLowerCase()}. Urgency: ${URG[c.u]}.
+function briefData(c,a){const cd=cur(c);return{student:c.name,programme:c.prog,category:c.cat,urgency:URG[c.u],now_with:dn(cd),journey:path(c).map(d=>dn(d)),events:seen(c).filter(e=>!(e.by==='s'&&!c.consent.words)).map(e=>`${fmt(e.d)}: ${LBL[e.t]} ${e.dep?dn(e.dep):''} — ${e.x}`),echo_findings:a.F.map(f=>f.h+': '+f.x)}}
+function fallbackBrief(c,a,A){const n=nba(a,A),p=path(c).map(d=>dn(d));return`Situation: ${c.name} (${c.prog}) needs help with ${c.cat.toLowerCase()}. Urgency: ${URG[c.u]}.
 Tried so far: ${p.join(' → ')}. ${seen(c).filter(e=>e.t==='ref').length} handoffs.
 What went wrong: ${a.F.length?a.F.map(f=>f.h.toLowerCase()).join('; '):'nothing flagged'}.
 Next step: ${n.h}.

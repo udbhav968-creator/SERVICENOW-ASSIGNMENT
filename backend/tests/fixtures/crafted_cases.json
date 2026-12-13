@@ -137,7 +137,7 @@
     "quiet"
    ],
    "details": [
-    "Last message sounded resolved (“Thanks, the registrar link worked”). Ask before chasing."
+    "Their last message sounded resolved, so check in before chasing."
    ]
   }
  },
@@ -186,7 +186,7 @@
    "details": [
     "Last real action was 4 days ago. The limit for high urgency is 2 day(s).",
     "Asked for help 8 days ago and has been through 2 department(s), but nobody has delivered support yet. The limit for high urgency is 7 days.",
-    "Last message sounded resolved (“ho gaya, shukriya”). Ask before chasing."
+    "Their last message sounded resolved, so check in before chasing."
    ]
   }
  },

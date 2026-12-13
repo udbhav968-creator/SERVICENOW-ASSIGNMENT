@@ -10,8 +10,8 @@ from __future__ import annotations
 import math
 import re
 
-from .model import (AGE_DAYS, DEPARTMENTS as D, MEANINGFUL, STALL_DAYS, URGENCY_LABEL, URGENCY_MULT,
-                    Assessment, Case, Event, Finding)
+from .model import (AGE_DAYS, MEANINGFUL, STALL_DAYS, URGENCY_LABEL, URGENCY_MULT,
+                    Assessment, Case, Event, Finding, dept_name, dept_short)
 
 _STOP = set("i my me the and a an to of for in on is it am be but so that this was have has not can at "
             "with we are i'm i've don't can't still need from because before about been "
@@ -104,7 +104,7 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
             seen_deps.add(d)
         if loop:
             out.append(Finding("loop", 35, "Circular referral",
-                               f"Sent back to {D[loop]['name']}: " + " → ".join(D[d]["short"] for d in path)))
+                               f"Sent back to {dept_name(loop)}: " + " → ".join(dept_short(d) for d in path)))
         elif len(refs) >= 3 and not has_support:
             out.append(Finding("chain", 25, "Long referral chain", f"{len(refs)} handoffs and no support delivered"))
         dn = last(ev, "done")
@@ -115,7 +115,9 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
     ls = last(ev, "sup")
     vn = last(ev, "vno")
     if vn and (ls is None or vn.d >= ls.d) and not (le and le.d >= vn.d):
-        out.append(Finding("vno", 45, "Student says the help didn't work", f"“{vn.x}”"))
+        # Explanations never quote the student: they are copied into work notes and flags that more staff can read
+        # than the student's consent covers. The student's own words stay in the event trail, behind the consent rules.
+        out.append(Finding("vno", 45, "Student says the help didn't work", "The student answered “no” when asked if they got the help they needed."))
 
     if st != "verifying":
         an = [e for e in ev if e.t in MEANINGFUL or e.t in ("ref", "sub")][-1]
@@ -128,7 +130,7 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
         vs = vs[-1] if vs else None
         if vs is None and day - ls.d >= 2:
             out.append(Finding("unver", 12, "Help recorded, never checked",
-                               f"{D[ls.dep]['name']} recorded support {_ago(day - ls.d)}. Nobody has asked the student if it worked."))
+                               f"{dept_name(ls.dep)} recorded support {_ago(day - ls.d)}. Nobody has asked the student if it worked."))
         if vs is not None and day - vs.d >= 4:
             out.append(Finding("unver", 10, "No answer to the check-in", f"Check-in sent {day - vs.d} days ago with no reply"))
 
@@ -141,11 +143,10 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
         gap = day - max(ho.d, sf.d if sf else -10**9)
         if gap >= (2 if u >= 4 else 3):
             if _RESOLVED_RE.search(stu.x.lower()):
-                out.append(Finding("quiet", 8, "Quiet, possibly sorted",
-                                   f"Last message sounded resolved (“{stu.x[:60]}”). Ask before chasing."))
+                out.append(Finding("quiet", 8, "Quiet, possibly sorted", "Their last message sounded resolved, so check in before chasing."))
             else:
                 out.append(Finding("silent", 30 if u >= 3 else 20, "Student went quiet after handoff",
-                                   f"No reply since being sent to {D[ho.dep]['name']} {day - ho.d} days ago"))
+                                   f"No reply since being sent to {dept_name(ho.dep)} {day - ho.d} days ago"))
 
     msgs = [e for e in ev if e.by == "s" and e.t in ("sub", "smsg")]
     k, lre, deps = 0, None, []
@@ -159,7 +160,7 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
     cx = last(ev, "ctx")
     if k and not (cx and cx.d >= lre.d) and not (le and le.d >= lre.d):
         out.append(Finding("retell", 10 + 5 * k, f"Told the same story {k + 1} times",
-                           "Near-identical messages to " + ", ".join(D[d]["name"] for d in deps)))
+                           "Near-identical messages to " + ", ".join(dept_name(d) for d in deps)))
 
     age = day - ev[0].d
     if st == "open" and not has_support and not owned and age > AGE_DAYS[u]:

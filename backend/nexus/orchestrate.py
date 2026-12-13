@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .echo import current_department, journey_path, seen
-from .model import DEPARTMENTS as D, STALL_DAYS, URGENCY_LABEL, Assessment, Case, Event
+from .model import DEPARTMENTS as D, URGENCY_LABEL, Assessment, Case, Event, dept_name
 
 SUPPORT_TEXT = {
     "fin": "Fee deferral approved and bursary application fast-tracked.",
@@ -17,7 +17,7 @@ SUPPORT_TEXT = {
 
 
 def department_load(dep: str, all_assessments: list[Assessment], day: int) -> int:
-    return D[dep]["base"] + sum(1 for a in all_assessments
+    return D.get(dep, {}).get("base", 0) + sum(1 for a in all_assessments
                                 if a.status != "resolved" and current_department(a.case, day) == dep)
 
 
@@ -26,7 +26,7 @@ def next_best_action(a: Assessment, all_a: list[Assessment], day: int) -> dict:
     c, kinds = a.case, set(a.kinds())
     cur = current_department(c, day)
     seen_deps = [d for d in dict.fromkeys(journey_path(c, day)) if d != "dos"]
-    names = ", ".join(D[d]["name"] for d in seen_deps)
+    names = ", ".join(dept_name(d) for d in seen_deps)
     if "vno" in kinds:
         return {"key": "own", "headline": "Reopen and assign one case manager",
                 "why": "The student told us the fix didn't work. One named owner from the Dean of Students office follows it through instead of another ticket."}
@@ -43,12 +43,14 @@ def next_best_action(a: Assessment, all_a: list[Assessment], day: int) -> dict:
         return {"key": "ver", "headline": "Check in: they may already be sorted",
                 "why": "The student stopped replying, but their last message sounded resolved. Ask before chasing."}
     if kinds & {"stall", "drift"}:
-        load = department_load(cur, all_a, day)
-        pct = round(load / D[cur]["cap"] * 100)
-        return {"key": "esc", "headline": f"Escalate to the {D[cur]['name']} lead, 24-hour deadline",
-                "why": f"{D[cur]['name']} is at {pct}% of capacity and usually replies in {D[cur]['resp']} days, but this case has waited longer than its urgency allows."}
+        head = f"Escalate to the {dept_name(cur)} lead, 24-hour deadline"
+        if cur not in D:
+            return {"key": "esc", "headline": head, "why": "This case has waited longer than its urgency allows."}
+        pct = round(department_load(cur, all_a, day) / D[cur]["cap"] * 100)
+        return {"key": "esc", "headline": head,
+                "why": f"{dept_name(cur)} is at {pct}% of capacity and usually replies in {D[cur]['resp']} days, but this case has waited longer than its urgency allows."}
     if "retell" in kinds:
-        return {"key": "ctx", "headline": f"Share the context passport with {D[cur]['name']}",
+        return {"key": "ctx", "headline": f"Share the context passport with {dept_name(cur)}",
                 "why": "The student has explained the same problem more than once. Sharing the consented summary means they won't have to again."}
     if a.status == "verifying":
         return {"key": "ver", "headline": "Ask the student if it worked",
@@ -68,7 +70,7 @@ def apply_action(kind: str, case: Case, day: int) -> str:
         raise ValueError(f"unknown action {kind!r}")
     cur = current_department(case, day)
     seen_deps = [d for d in dict.fromkeys(journey_path(case, day)) if d != "dos"]
-    names = ", ".join(D[d]["name"] for d in seen_deps)
+    names = ", ".join(dept_name(d) for d in seen_deps)
     add = case.ev.extend
     if kind == "own":
         add([Event(day, "esc", "dos", "f", f"Case manager assigned as single owner. Joint meeting booked with {names}."),
@@ -78,16 +80,16 @@ def apply_action(kind: str, case: Case, day: int) -> str:
     elif kind == "reach":
         add([Event(day, "stf", cur, "f", "Case manager called and sent an SMS with a booked appointment slot."),
              Event(day + 1, "smsg", cur, "s", "Sorry, I wasn't checking email. Yes, I can come tomorrow."),
-             Event(day + 2, "appt", cur, "f", f"Appointment with {D[cur]['name']}.")])
+             Event(day + 2, "appt", cur, "f", f"Appointment with {dept_name(cur)}.")])
         msg = "Welfare call logged. ECHO will watch for a reply."
     elif kind == "esc":
-        add([Event(day, "esc", cur, "f", f"Escalated to the {D[cur]['name']} lead with a 24-hour deadline."),
-             Event(day + 1, "appt", cur, "f", f"{D[cur]['name']} lead met the student."),
+        add([Event(day, "esc", cur, "f", f"Escalated to the {dept_name(cur)} lead with a 24-hour deadline."),
+             Event(day + 1, "appt", cur, "f", f"{dept_name(cur)} lead met the student."),
              Event(day + 2, "sup", cur, "f", SUPPORT_TEXT.get(cur) or SUPPORT_TEXT.get(case.need, "Support delivered."))])
-        msg = f"Escalated to the {D[cur]['name']} lead."
+        msg = f"Escalated to the {dept_name(cur)} lead."
     elif kind == "ctx":
-        add([Event(day, "ctx", cur, "sys", f"Consented case summary shared with {D[cur]['name']}. The student won't need to repeat their story.")])
-        msg = f"Context passport shared with {D[cur]['name']}."
+        add([Event(day, "ctx", cur, "sys", f"Consented case summary shared with {dept_name(cur)}. The student won't need to repeat their story.")])
+        msg = f"Context passport shared with {dept_name(cur)}."
     else:  # ver
         add([Event(day, "vsent", cur, "sys", 'Check-in: "Did you get the help you needed?"'),
              Event(day + 1, "vno", cur, "s", "Not really, it's still not sorted.") if case.out == "no"

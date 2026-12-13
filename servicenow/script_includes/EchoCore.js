@@ -38,8 +38,10 @@ var EchoCore = (function () {
         chutti: 'leave', bhari: 'paid' };
     var RESOLVED = /thank|sorted|resolved|solved|fixed now|ho gaya|all good|no longer need/;
 
-    function name(dep) { return DEPT[dep] ? DEPT[dep].name : dep; }
-    function short(dep) { return DEPT[dep] ? DEPT[dep].short : dep; }
+    // Own-property checks: a code such as 'constructor' must not resolve to Object.prototype members.
+    function known(dep) { return Object.prototype.hasOwnProperty.call(DEPT, dep); }
+    function name(dep) { return known(dep) ? DEPT[dep].name : (dep || 'Unknown department'); }
+    function short(dep) { return known(dep) ? DEPT[dep].short : (dep || 'Unknown'); }
     function ago(n) { return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; }
 
     // Rhino-era engines do not guarantee a stable sort, so sort on (key, original position).
@@ -113,7 +115,9 @@ var EchoCore = (function () {
         }
 
         if (vn && (!ls || vn.d >= ls.d) && !(le && le.d >= vn.d)) {
-            F.push({ k: 'vno', w: 45, h: "Student says the help didn't work", x: '“' + vn.x + '”' });
+            // Explanations never quote the student: they are copied into work notes and flags that more staff can
+            // read than the student's consent covers. The student's own words stay in the event trail, behind the ACLs.
+            F.push({ k: 'vno', w: 45, h: "Student says the help didn't work", x: 'The student answered \u201cno\u201d when asked if they got the help they needed.' });
         }
 
         if (st !== 'verifying') {
@@ -140,7 +144,7 @@ var EchoCore = (function () {
             gap = day - Math.max(ho.d, sf ? sf.d : -1e9);
             if (gap >= (u >= 4 ? 2 : 3)) {
                 if (RESOLVED.test(String(stu.x || '').toLowerCase())) {
-                    F.push({ k: 'quiet', w: 8, h: 'Quiet, possibly sorted', x: 'Last message sounded resolved (\u201c' + String(stu.x).slice(0, 60) + '\u201d). Ask before chasing.' });
+                    F.push({ k: 'quiet', w: 8, h: 'Quiet, possibly sorted', x: 'Their last message sounded resolved, so check in before chasing.' });
                 } else {
                     F.push({ k: 'silent', w: u >= 3 ? 30 : 20, h: 'Student went quiet after handoff', x: 'No reply since being sent to ' + name(ho.dep) + ' ' + (day - ho.d) + ' days ago' });
                 }

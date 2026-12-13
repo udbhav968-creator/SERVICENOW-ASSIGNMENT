@@ -26,7 +26,7 @@ from . import __version__
 from .auth import Principal, auth_enabled, current_principal, require
 from .echo import assess, current_department, journey_path, seen, status
 from .intake import understand
-from .model import DEPARTMENTS as D, DETECTORS, Case, Event
+from .model import DEPARTMENTS as D, DETECTORS, Case, Event, dept_name
 from .orchestrate import apply_action, case_manager_queue, department_load, next_best_action
 from .servicenow import ServiceNowClient, SNConfig, sync_flags
 from .simulate import auto_verify
@@ -73,7 +73,7 @@ def _view(a, all_a):
     c = a.case
     return {"id": c.id, "student": c.name, "programme": c.prog, "category": c.cat, "urgency": c.u,
             "status": a.status, "level": a.level, "score": a.score,
-            "current_department": D[current_department(c, store.day)]["name"],
+            "current_department": dept_name(current_department(c, store.day)),
             "findings": [f.to_dict() for f in a.findings],
             "next_best_action": next_best_action(a, all_a, store.day)}
 
@@ -81,7 +81,7 @@ def _view(a, all_a):
 def _detail(p: Principal, c: Case):
     A = _assessments()
     a = next(x for x in A if x.case.id == c.id)
-    return {**_view(a, A), "path": [D[d]["name"] for d in journey_path(c, store.day)],
+    return {**_view(a, A), "path": [dept_name(d) for d in journey_path(c, store.day)],
             "timeline": [{**e.to_dict(), "x": _visible_text(p, c, e)} for e in seen(c, store.day)],
             "context_passport": {"summary_and_urgency": True, "departments_and_actions": True,
                                  "student_words": c.consent_words, "counselling_note": c.consent_couns}}
@@ -237,7 +237,7 @@ def intake(body: IntakeBody):
         ev = [Event(d, "sub", first, "s", body.text)]
         if len(r["route"]) > 1:
             ev.append(Event(d, "ctx", first, "sys", "Context passport shared at intake."))
-        ev.append(Event(d + 1, "ack", first, "f", f"{D[first]['name']} acknowledged and booked a first contact."))
+        ev.append(Event(d + 1, "ack", first, "f", f"{dept_name(first)} acknowledged and booked a first contact."))
         c = Case(cid, body.name, body.programme, r["category"], first, r["urgency"], body.consent_words,
                  body.consent_counselling, "yes", ev)
         store.cases.insert(0, c)
@@ -261,16 +261,16 @@ def track(case_id: str, token: str):
     c = _track_or_404(case_id, token)
     st, cur = status(c, store.day), current_department(c, store.day)
     if st == "resolved":
-        stage, owner = "Resolved", D[cur]["name"]
+        stage, owner = "Resolved", dept_name(cur)
     elif st == "verifying":
-        stage, owner = "Help given: please tell us if it worked", D[cur]["name"]
+        stage, owner = "Help given: please tell us if it worked", dept_name(cur)
     elif cur == "dos":
         stage, owner = "A named case manager is handling your case", "Dean of Students office"
     else:
-        stage, owner = f"With {D[cur]['name']}", D[cur]["name"]
+        stage, owner = f"With {dept_name(cur)}", dept_name(cur)
     nxt = next((e for e in sorted(c.ev, key=lambda e: e.d) if e.d > store.day and e.t == "appt"), None)
     return {"case_id": c.id, "stage": stage, "with": owner, "days_open": store.day - c.ev[0].d,
-            "departments_seen": [D[d]["name"] for d in dict.fromkeys(journey_path(c, store.day))],
+            "departments_seen": [dept_name(d) for d in dict.fromkeys(journey_path(c, store.day))],
             "next_step": (f"Appointment in {nxt.d - store.day} day(s): {nxt.x}" if nxt else
                           "You will hear from them soon. If nobody has contacted you, tell us below."),
             "can_check_in": st != "resolved"}

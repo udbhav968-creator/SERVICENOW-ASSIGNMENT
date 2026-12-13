@@ -4,7 +4,7 @@ from __future__ import annotations
 import sys
 
 from .echo import assess, current_department
-from .model import DEPARTMENTS as D
+from .model import dept_name
 from .orchestrate import next_best_action
 from .store import Store
 
@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{sum(a.level == 'resolved' for a in A)} resolved of {len(A)} journeys\n")
     for a in bad:
         n = next_best_action(a, A, st.day)
-        print(f"[{a.level.upper():7}{a.score:>4}] {a.case.id} {a.case.name} · {a.case.cat} · now with {D[current_department(a.case, st.day)]['name']}")
+        print(f"[{a.level.upper():7}{a.score:>4}] {a.case.id} {a.case.name} · {a.case.cat} · now with {dept_name(current_department(a.case, st.day))}")
         for f in a.findings:
             print(f"            - {f.h}: {f.x}")
         print(f"            -> {n['headline']}\n")

@@ -40,3 +40,5 @@ jobs:
       - run: pip install -r backend/requirements.txt playwright
       - run: python -m playwright install --with-deps chromium
       - run: make check-generated
+      - name: Fuzz Python, EchoCore and the demo engine against each other
+        run: python tools/fuzz_engines.py --n 3000 --demo
