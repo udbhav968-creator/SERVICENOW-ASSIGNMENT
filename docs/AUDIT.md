@@ -79,7 +79,7 @@ Also found and fixed during the audit:
 
 Say these out loud when presenting:
 
-1. **No live instance.** Every ServiceNow script has run only against `servicenow/tests/glide_mock.js`, a small imitation written by the same author. A mock proves our logic and our use of the APIs, not ServiceNow's behaviour. Follow `servicenow/RUNBOOK.md` on a free developer instance; it ends with a results table to fill in.
+1. **No live instance.** Every ServiceNow script has run only against `servicenow/tests/glide_mock.js`, a small imitation written by the same author. A mock proves our logic and our use of the APIs, not ServiceNow's behaviour. `servicenow/sdk-app` installs the app with the official SDK and runs a live check (`npm run verify`); until someone runs it on an instance, this stays unverified. The SDK project itself was written from the SDK 4.15.0 documentation; it is compiled by CI (`servicenow-sdk-build`), not by the author.
 2. **No real students.** The 960-journey benchmark is synthetic and labelled by our own definition of failure. Its precision and recall figures are regression guards, not evidence of real-world accuracy. The loop detector's 63% precision there is the clearest sign of what needs tuning first.
 3. **Fairness is simulated.** One synthetic behaviour (slower replies) was tested. Real differences between student groups could be different and larger.
 4. **The Claude intake path** is tested with a fake client, never a live API call.

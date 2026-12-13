@@ -4,7 +4,7 @@
  * Script Include:  Name = EchoService,  Client callable = false,  Accessible from = This application scope only.
  * Depends on:      EchoCore (script_includes/EchoCore.js)
  * Set SCOPE below to your application's scope. Then, with <scope> standing for it:
- * System property: <scope>.case_manager_group  (sys_id of the group that receives failing cases)
+ * System property: <scope>.case_manager_group  (the group that receives failing cases: its sys_id, or its exact name)
  * Event registry:  <scope>.echo.failing        (fired once when a case newly becomes "failing")
  *
  * Days are counted on LOCAL calendar dates (GlideDateTime.getLocalDate), in the time zone of the user the
@@ -32,13 +32,31 @@ EchoService.prototype = {
 
     /** Run this first after installing: says whether SCOPE matches the tables you created. Writes nothing. */
     checkInstall: function () {
-        var out = { scope: this.SCOPE, ok: true, tables: {}, caseManagerGroup: !!gs.getProperty(this.GROUP_PROPERTY, '') };
+        var out = { scope: this.SCOPE, ok: true, tables: {}, caseManagerGroup: !!this.caseManagerGroup() };
         [this.CASE, this.EVENT, this.FLAG].forEach(function (t) {
             var ok = new GlideRecord(t).isValid();
             out.tables[t] = ok;
             if (!ok) { out.ok = false; }
         });
         return out;
+    },
+
+    /**
+     * sys_id of the group that receives failing cases. The property may hold the sys_id itself or the group's
+     * exact name (an install can preset a name; a sys_id is only known once the group exists). '' if none.
+     */
+    caseManagerGroup: function () {
+        if (this._group !== undefined) { return this._group; }       // looked up once per service instance
+        var v = String(gs.getProperty(this.GROUP_PROPERTY, '') || '');
+        if (v && !/^[0-9a-f]{32}$/.test(v)) {
+            var g = new GlideRecord('sys_user_group');
+            g.addQuery('name', v);
+            g.setLimit(1);
+            g.query();
+            v = g.next() ? g.getUniqueValue() : '';
+        }
+        this._group = v;
+        return v;
     },
 
     // ---------- reading ----------
@@ -168,7 +186,7 @@ EchoService.prototype = {
             caseGr.setValue('echo_level', result.level);
             caseGr.setValue('echo_score', result.score);
             if (result.level === 'failing' && prevLevel !== 'failing') {
-                var top = result.findings[0], group = gs.getProperty(this.GROUP_PROPERTY, '');
+                var top = result.findings[0], group = this.caseManagerGroup();
                 caseGr.work_notes = '[ECHO] Journey flagged as failing (score ' + result.score + '). ' + top.h + ': ' + top.x;
                 if (group) { caseGr.setValue('assignment_group', group); }
                 gs.eventQueue(this.FAILING_EVENT, caseGr, String(result.score), top.h);

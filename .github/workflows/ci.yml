@@ -63,3 +63,19 @@ jobs:
         run: python tools/fuzz_engines.py --n 3000 --demo
       - name: Demo redacts like the Python intake and asks the AI only with consent
         run: python tools/check_demo_privacy.py
+
+  servicenow-sdk-build:
+    # Compiles the ServiceNow SDK (Fluent) project with the real now-sdk, for the placeholder scope.
+    # No instance is needed to build; installing happens on your PC (servicenow/sdk-app/README.md).
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: servicenow/sdk-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: node setup.mjs --scope x_nexus --offline
+      - run: npx now-sdk build

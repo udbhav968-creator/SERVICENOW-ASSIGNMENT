@@ -18,12 +18,15 @@ Everything needed to run ECHO inside a ServiceNow instance. Built for a free **P
 | `seed/seed_demo_data.js` | Generated loader for the 38 demo cases, dated relative to today | Scripts - Background |
 | `flows/FLOWS.md` | The four Flow Designer flows, step by step | Flow Designer |
 | `platform/PLATFORM_FEATURES.md` | SLAs, Virtual Agent topics, UI Builder workspace, notifications, Predictive Intelligence / Now Assist, ATF, Performance Analytics | Configuration specs |
-| `RUNBOOK.md` | Generated, click-by-click install with checkboxes and a results table | — |
+| `sdk-app/` | The whole app as a ServiceNow SDK (Fluent) project: install, demo data and a live check with `npm` commands | Scoped application |
+| `RUNBOOK.md` | Generated, click-by-click install with checkboxes and a results table (the manual alternative) | — |
 | `tests/` | Node tests: parity with the demo, the glide mock, the service, the generated assets | CI only |
 
-## Install (about 40 minutes)
+## Install
 
-**Follow [`RUNBOOK.md`](RUNBOOK.md)**: every table, column, choice, role and script in order, with checkboxes and a results table to fill in. It is generated from `schema/tables.json`. The summary below is for orientation.
+**Recommended, about 10 minutes: [`sdk-app/`](sdk-app/README.md).** Nine commands install the complete app with the official ServiceNow SDK, load the demo data and run a live check that prints PASS or FAIL per item. It finds your scope by itself.
+
+**By hand, about 40 minutes: [`RUNBOOK.md`](RUNBOOK.md)**: every table, column, choice, role and script in order, with checkboxes and a results table to fill in. It is generated from `schema/tables.json`. The summary below is for orientation.
 
 > **Your scope will not be `x_nexus`.** On a developer instance Studio gives the app a scope with your company code, like `x_1234567_nexus`. Below, read `x_nexus` as that scope. Set it once in `EchoService.js` (`SCOPE: '...'`) and, for the Python connector, as `SN_SCOPE`. Run `new EchoService().checkInstall()` to confirm the two agree.
 

@@ -1,0 +1,22 @@
+{
+    "name": "nexus-echo",
+    "version": "1.0.0",
+    "description": "NEXUS with ECHO as a ServiceNow scoped application (ServiceNow SDK / Fluent)",
+    "license": "MIT",
+    "private": true,
+    "imports": {
+        "#now:*": "./@types/servicenow/fluent/*/index.js"
+    },
+    "scripts": {
+        "setup": "node setup.mjs",
+        "build": "now-sdk build",
+        "deploy": "now-sdk install",
+        "demo:group": "now-sdk exec --file exec/group.js --scope global --reason \"NEXUS with ECHO: case manager group\"",
+        "demo:data": "now-sdk exec --file exec/seed.js --reason \"NEXUS with ECHO: demo data\"",
+        "verify": "now-sdk exec --file exec/verify.js --reason \"NEXUS with ECHO: live smoke test\""
+    },
+    "devDependencies": {
+        "@servicenow/sdk": "4.15.0",
+        "@servicenow/glide": "27.0.5"
+    }
+}

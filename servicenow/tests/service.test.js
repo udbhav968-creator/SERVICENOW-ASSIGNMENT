@@ -11,10 +11,11 @@ const state = JSON.parse(fs.readFileSync(path.join(FIX, 'state_day0.json'), 'utf
 const expected = new Map(JSON.parse(fs.readFileSync(path.join(FIX, 'expected_day0.json'), 'utf8')).map((e) => [e.id, e]));
 
 function setup(opts = {}) {
-    const p = makePlatform({ now: '2026-12-13 04:00:00', properties: { 'x_nexus.case_manager_group': 'grp-cm' }, ...opts });
+    const p = makePlatform({ now: '2026-12-13 04:00:00', properties: { 'x_nexus.case_manager_group': GRP }, ...opts });
     const ids = seedDemo(p, state.cases, opts);
     return { p, ids, svc: new p.EchoService() };
 }
+const GRP = '0123456789abcdef0123456789abcdef';   // a sys_id-shaped group id
 const caseRow = (p, sid) => p.table(p.T.CASE).find((r) => r.sys_id === sid);
 const flagsOf = (p, sid) => p.table(p.T.FLAG).filter((f) => f.support_case === sid);
 
@@ -29,7 +30,7 @@ test('scanAll reproduces the demo: level, score and flags for all 38 cases', () 
     }
     const failing = [...expected.values()].filter((e) => e.level === 'failing').map((e) => e.id).sort();
     assert.deepStrictEqual(p.log.events.map(([, sid]) => Object.keys(ids).find((k) => ids[k] === sid)).sort(), failing);
-    assert.ok(failing.every((n) => caseRow(p, ids[n]).assignment_group === 'grp-cm' && /^\[ECHO\]/.test(caseRow(p, ids[n]).work_notes)));
+    assert.ok(failing.every((n) => caseRow(p, ids[n]).assignment_group === GRP && /^\[ECHO\]/.test(caseRow(p, ids[n]).work_notes)));
 });
 
 test('a second scan writes nothing', () => {
@@ -109,7 +110,7 @@ test('scanAll batches its reads instead of querying per case', () => {
 
 test('a real scope prefix: tables, event and property all follow EchoService.SCOPE', () => {
     const sc = 'x_1234567_nexus';
-    const p = makePlatform({ scope: sc, now: '2026-12-13 04:00:00', properties: { [sc + '.case_manager_group']: 'grp' } });
+    const p = makePlatform({ scope: sc, now: '2026-12-13 04:00:00', properties: { [sc + '.case_manager_group']: GRP } });
     const ids = seedDemo(p, state.cases);
     const svc = new p.EchoService();
     assert.deepStrictEqual(JSON.parse(JSON.stringify(svc.checkInstall())), { scope: sc, ok: true, caseManagerGroup: true,
@@ -117,7 +118,7 @@ test('a real scope prefix: tables, event and property all follow EchoService.SCO
     svc.scanAll();
     assert.ok(p.table(sc + '_echo_flag').length > 0);
     assert.ok(p.log.events.every(([name]) => name === sc + '.echo.failing'));
-    assert.strictEqual(caseRow(p, ids['C-1042']).assignment_group, 'grp');
+    assert.strictEqual(caseRow(p, ids['C-1042']).assignment_group, GRP);
 });
 
 test('checkInstall reports a scope that does not match the tables you created', () => {
@@ -125,4 +126,22 @@ test('checkInstall reports a scope that does not match the tables you created', 
     const r = new p.EchoService().checkInstall();
     assert.strictEqual(r.ok, false);
     assert.strictEqual(r.tables.x_nexus_support_case, false);
+});
+
+test('the case-manager group can be given by name instead of sys_id', () => {
+    const p = makePlatform({ now: '2026-12-13 04:00:00', properties: { 'x_nexus.case_manager_group': 'NEXUS case managers' } });
+    p.table('sys_user_group').push({ sys_id: 'a'.repeat(32), name: 'NEXUS case managers' });
+    const ids = seedDemo(p, state.cases);
+    const svc = new p.EchoService();
+    assert.strictEqual(svc.caseManagerGroup(), 'a'.repeat(32));
+    assert.strictEqual(svc.checkInstall().caseManagerGroup, true);
+    svc.scanAll();
+    assert.strictEqual(caseRow(p, ids['C-1042']).assignment_group, 'a'.repeat(32));
+});
+
+test('a group name that does not exist resolves to nothing, and checkInstall says so', () => {
+    const p = makePlatform({ properties: { 'x_nexus.case_manager_group': 'No such group' } });
+    const svc = new p.EchoService();
+    assert.strictEqual(svc.caseManagerGroup(), '');
+    assert.strictEqual(svc.checkInstall().caseManagerGroup, false);
 });

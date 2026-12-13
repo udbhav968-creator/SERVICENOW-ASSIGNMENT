@@ -6,7 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', properties = {}, scope = 'x_nexus', tables = null } = {}) {
+function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', properties = {}, scope = 'x_nexus', tables = null,
+                        scriptsDir = path.join(__dirname, '..', 'script_includes') } = {}) {
     const db = {};                   // table -> array of rows
     const T = { CASE: scope + '_support_case', EVENT: scope + '_case_event', FLAG: scope + '_echo_flag' };
     const existing = new Set(tables || Object.values(T));   // tables 'created' on this instance
@@ -38,17 +39,29 @@ function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', prop
     class GlideRecord {
         isValid() { return existing.has(this._t); }
         constructor(t) { this._t = t; this._q = []; this._order = []; this._rows = null; this._i = -1; this._cur = null; this._new = null; }
+        setLimit(n) { this._limit = n; }
         addQuery(f, op, v) { if (v === undefined) { v = op; op = '='; } this._q.push([f, op, v]); }
         addActiveQuery() { this._q.push(['active', '=', 'true']); }
+        addEncodedQuery(q) {            // the subset the scripts use: a=b, aSTARTSWITHb, ^ for AND, ORDERBY ignored
+            for (const part of String(q).split('^')) {
+                if (!part || part.startsWith('ORDERBY')) { continue; }
+                const m = /^(\w+?)(STARTSWITH|=)(.*)$/.exec(part);
+                if (!m) { throw new Error('mock: unsupported encoded query part ' + part); }
+                this._q.push([m[1], m[2], m[3]]);
+            }
+        }
         orderBy(f) { this._order.push(f); }
         query() {
             let rows = table(this._t).filter((r) => this._q.every(([f, op, v]) =>
-                op === 'IN' ? String(v).split(',').includes(String(r[f])) : String(r[f]) === String(v)));
+                op === 'IN' ? String(v).split(',').includes(String(r[f]))
+                    : op === 'STARTSWITH' ? String(r[f] ?? '').startsWith(String(v)) : String(r[f] ?? '') === String(v)));
             rows = rows.slice().sort((a, b) => { for (const f of this._order) { if (a[f] < b[f]) return -1; if (a[f] > b[f]) return 1; } return 0; });
             this._rows = rows; this._i = -1;
         }
         next() { this._i++; this._cur = this._rows[this._i] || null; this._pending = {}; return !!this._cur; }
-        get(id) { this._cur = table(this._t).find((r) => r.sys_id === id) || null; this._pending = {}; return !!this._cur; }
+        hasNext() { return this._i + 1 < this._rows.length; }
+        get(f, v) { if (v === undefined) { v = f; f = 'sys_id'; }
+            this._cur = table(this._t).find((r) => String(r[f]) === String(v)) || null; this._pending = {}; return !!this._cur; }
         getValue(f) { const r = this._new || this._cur; const v = r ? r[f] : null; return v === undefined || v === null ? null : String(v); }
         getUniqueValue() { return (this._new || this._cur).sys_id; }
         setValue(f, v) { (this._new ? this._new : this._pending)[f] = v; }
@@ -79,14 +92,16 @@ function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', prop
         getProperty: (k, d) => (k in properties ? properties[k] : d),
         eventQueue: (name, gr, p1, p2) => log.events.push([name, gr.getUniqueValue(), p1, p2]),
         info: (m) => log.info.push(m),
+        getUserID: () => 'user-admin',
+        getUserName: () => 'admin',
     };
     const Class = { create: () => function () { this.initialize.apply(this, arguments); } };
 
     const ctx = vm.createContext({ GlideRecord, GlideAggregate, GlideDateTime, gs, Class, JSON, Math, String, Date, RegExp, Object, parseInt });
     for (const f of ['EchoCore.js', 'EchoService.js']) {
-        vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'script_includes', f), 'utf8'), ctx, { filename: f });
+        vm.runInContext(fs.readFileSync(path.join(scriptsDir, f), 'utf8'), ctx, { filename: f });
     }
-    ctx.EchoService.prototype.SCOPE = scope;   // what the installer sets once
+    ctx.EchoService.prototype.SCOPE = scope;   // what the installer sets once (setup.mjs writes it into the file)
     const run = (file) => vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: path.basename(file) });
     return { db, table, log, ctx, run, T, EchoService: ctx.EchoService, GlideRecord, newId };
 }

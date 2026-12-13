@@ -1,0 +1,10 @@
+# written by setup.mjs for your scope, or by the SDK (anchored: template/ must stay tracked)
+/node_modules/
+/src/
+/exec/
+/now.config.json
+/dist/
+/target/
+/.now/
+/@types/
+/package-lock.json

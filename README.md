@@ -15,7 +15,7 @@ A support orchestration engine for universities, built for the ServiceNow platfo
 | **Live demo** | **https://udbhav968-creator.github.io/SERVICENOW-ASSIGNMENT/** (once Pages is switched on, see [DEPLOY.md](docs/DEPLOY.md)), or open [`demo/index.html`](demo/index.html) locally. 38 invented students, a simulated clock, journeys you can click through, a student view |
 | **Hosted API** | One-click Render Blueprint ([`render.yaml`](render.yaml)); interactive docs at `/docs` with an Authorize button. Setup: [docs/DEPLOY.md](docs/DEPLOY.md) |
 | **Engine and API** | [`backend/`](backend): Python and FastAPI, with SQLite, role-based access, an evaluation harness and a test suite at 97% line coverage |
-| **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, ATF, demo loader, flows and platform specs, all run in CI against a glide mock |
+| **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, ATF, demo loader, flows and platform specs, all run in CI against a glide mock; [`servicenow/sdk-app`](servicenow/sdk-app/README.md) packages them as a ServiceNow SDK app that installs with `npm run deploy` |
 | **Audit** | [`docs/AUDIT.md`](docs/AUDIT.md): what a deep audit found, what was fixed, and what is still unverified |
 | **Docs** | [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Positioning vs Process Mining](docs/POSITIONING.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Judge Q&A](docs/JUDGES_QA.md) · [Problem survey](docs/SURVEY.md) |
 
@@ -105,7 +105,7 @@ export ANTHROPIC_API_KEY=...             # optional: Claude for intake, only whe
 
 * **Roles:** staff see only the journeys that passed through their own department. Case managers see everything and act. Admins run the simulation and the ServiceNow sync. Students use a private tracking token, sent in the `X-Track-Token` header (or `?token=`, which is less private because URLs end up in logs), to see who has their case and to answer "did you get help?".
 * **Abuse limits:** intake and tracking are rate-limited per client address (`NEXUS_INTAKE_LIMIT`, `NEXUS_TRACK_LIMIT` per 10 minutes). The limiter is in-memory, so behind several workers enforce limits at the gateway too.
-* **Connect a ServiceNow instance:** set `SN_INSTANCE`, `SN_USER`/`SN_PASSWORD` (or `SN_TOKEN`), `SN_SCOPE` (your app scope, e.g. `x_1234567_nexus`) and `SN_TIMEZONE` (default `Asia/Kolkata`), then `POST /api/servicenow/sync`. Alternatively, install the pack inside the instance: see [`servicenow/README.md`](servicenow/README.md).
+* **Connect a ServiceNow instance:** set `SN_INSTANCE`, `SN_USER`/`SN_PASSWORD` (or `SN_TOKEN`), `SN_SCOPE` (your app scope, e.g. `x_1234567_nexus`) and `SN_TIMEZONE` (default `Asia/Kolkata`), then `POST /api/servicenow/sync`. Alternatively, install the app inside the instance with nine commands: see [`servicenow/sdk-app/`](servicenow/sdk-app/README.md).
 
 ## How it is verified
 
@@ -132,7 +132,7 @@ tools/make_crafted_fixture.py ──────────────► 11 e
 
 Be straight about this when presenting:
 
-* The ServiceNow scripts run against a **mock** of the platform's server APIs, not a live instance. Platform behaviour we rely on was checked against ServiceNow documentation where possible; [`docs/AUDIT.md`](docs/AUDIT.md) lists what was confirmed and what was not. [`servicenow/README.md`](servicenow/README.md) has a 10-minute smoke test on a free developer instance.
+* The ServiceNow scripts run against a **mock** of the platform's server APIs, not a live instance. Platform behaviour we rely on was checked against ServiceNow documentation where possible; [`docs/AUDIT.md`](docs/AUDIT.md) lists what was confirmed and what was not. [`servicenow/sdk-app/`](servicenow/sdk-app/README.md) installs it on a free developer instance and runs a live check.
 * The Claude intake path is tested with a fake client, not a live API call.
 * All data is synthetic, including the evaluation benchmark. The detector thresholds are defaults, not tuned on real cases. Run the [survey](docs/SURVEY.md) to get real evidence of the problem.
 
