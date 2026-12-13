@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS with ECHO</title>
+<meta name="claude:search" content="A working prototype of a university student-support orchestration engine. Staff see a command center of support journeys, open any case to see its referral path drawn as a map, and act on flagged failures such as circular referrals, stalled cases and students who stopped replying. Students describe a problem in an intake form that turns it into a structured request. Dark plum dashboard with rose alerts, similar to a case-management or service-desk console.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--pan:#24152b;--pan2:#2e1c36;--line:#43304d;--ink:#f8eff6;--mut:#c2b1cc;--rose:#ff8fa3;--dusk:#8f7aa8;--lil:#dcbcff;--sky:#8fd3e8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-weight:300;font-size:clamp(32px,4.6vw,52px);letter-spacing:-.02em}
+h2{font-weight:600;font-size:22px;margin-bottom:12px}
+h3{font-weight:600;font-size:17px}
+p{margin:0 0 10px}
+a{color:var(--sky)}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--pan2);cursor:pointer}
+button:hover{border-color:var(--dusk)}
+button.go{background:var(--rose);color:#2a0d18;border-color:var(--rose);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input,select,textarea{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:20px}
+.scroll{overflow-x:auto}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.failing{color:var(--rose)}.risk{color:var(--lil)}.ok{color:var(--sky)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:5}}
+.top .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding-block:10px}
+.brand{font-family:"Inter Tight";font-weight:600;font-size:22px;letter-spacing:.02em;text-decoration:none;color:var(--ink)}
+.brand span{color:var(--rose);font-weight:300}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:10px 10px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{color:var(--ink);background:var(--pan2)}
+.clock{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clock b{font-weight:600}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#command">NEXUS <span>with ECHO</span></a>
+  <nav id="nav">
+    <a href="#command">Command center</a>
+    <a href="#intake">Student intake</a>
+    <a href="#journeys">Journeys</a>
+    <a href="#departments">Departments</a>
+    <a href="#about">How it works</a>
+  </nav>
+  <div class="clock">
+    <span class="small mut">Simulated day <b id="today"></b></span>
+    <button id="adv" class="go">Advance a day</button>
+    <button id="undo" disabled>Undo</button>
+    <button id="reset">Reset demo</button>
+  </div>
+</div></header>
+
+<main>
+
+<style>
+.view{display:none;padding-block:clamp(24px,4vw,48px)}
+.view.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:24px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpi b{display:block;font-family:"Inter Tight";font-weight:300;font-size:44px;line-height:1}
+.kpi span{font-size:14px;color:var(--mut)}
+.mapw{overflow-x:auto;margin:6px -4px}
+.mapw svg{display:block}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+@media(max-width:860px){.row2{grid-template-columns:minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--dusk)}
+.bar i.r{background:var(--rose)}.bar i.s{background:var(--sky)}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+.alert{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.alert:last-child{border-bottom:0}
+.alert a{color:var(--ink);font-weight:600;text-decoration:none}
+.alert a:hover{text-decoration:underline}
+.sample{font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+<section class="view wrap" id="v-command">
+  <h1 id="cmdTitle"></h1>
+  <p class="mut" id="cmdSub" style="margin-top:12px;max-width:68ch"></p>
+  <div class="hero">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+        <h3 id="heroWho"></h3><span id="heroRisk"></span>
+      </div>
+      <div class="mapw" id="heroMapW"><svg id="heroMap" data-h="230" role="img" aria-label="Referral journey map"></svg></div>
+      <div class="chips" id="heroChips"></div>
+      <p class="small" id="heroAct"></p>
+      <button id="heroOpen">Open this journey</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <p class="sample">Sample data: 38 invented students and cases for the demo.</p>
+  <div class="row2">
+    <div class="card">
+      <h2>What the referral system says vs what ECHO knows</h2>
+      <div id="truth"></div>
+      <h2 style="margin-top:22px">ECHO detectors firing now</h2>
+      <div id="detbars"></div>
+    </div>
+    <div class="card">
+      <h2>Journeys needing a human</h2>
+      <div id="alerts"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.intake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:24px}
+@media(max-width:860px){.intake{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
+.check{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:10px 0}
+.check input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--rose)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.presets button{font-size:14px}
+.kv{display:grid;grid-template-columns:8em minmax(0,1fr);gap:8px 12px;margin:12px 0}
+.kv dt{color:var(--mut);font-size:14px}.kv dd{margin:0}
+.route{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.route b{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:500}
+.crisis{border:1px solid var(--rose);border-radius:12px;padding:14px;margin:12px 0;color:var(--ink)}
+.crisis b{color:var(--rose)}
+.empty{display:grid;place-items:center;text-align:center;min-height:280px;color:var(--mut)}
+</style>
+<section class="view wrap" id="v-intake">
+  <h1>Tell us what's going on</h1>
+  <p class="mut" style="margin-top:12px;max-width:68ch">The student writes once, in their own words. NEXUS turns it into a structured request, sends it to the right people the first time, and only shares what the student allows.</p>
+  <div class="intake">
+    <form class="card" id="inForm">
+      <div class="presets"><span class="small mut" style="align-self:center">Try an example:</span><span id="presets" class="presets" style="margin:0"></span></div>
+      <label for="inName">Name</label>
+      <input id="inName" autocomplete="off" placeholder="Student name">
+      <label for="inProg">Programme and year</label>
+      <input id="inProg" autocomplete="off" placeholder="e.g. B.Sc Chemistry, year 2">
+      <label for="inText">What do you need help with?</label>
+      <textarea id="inText" rows="6" placeholder="Write it the way you'd say it to a friend."></textarea>
+      <div class="check"><input type="checkbox" id="cWords" checked><label for="cWords" style="margin:0;color:var(--ink)">Departments helping me may read my message, so I don't have to repeat it</label></div>
+      <div class="check"><input type="checkbox" id="cCouns"><label for="cCouns" style="margin:0;color:var(--ink)">Counselling may share a short note with other departments if it helps</label></div>
+      <button class="go" id="inGo" type="submit" style="margin-top:8px">Understand my request</button>
+      <span id="inStatus" class="small mut" style="margin-left:10px"></span>
+    </form>
+    <div class="card" id="inOut"><div class="empty"><div><h3>The structured request appears here</h3><p class="small" style="margin-top:8px">Category, urgency, who should act first, and what gets shared.</p></div></div></div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 8px}
+.filters input{max-width:340px}
+.filters select{width:auto}
+#jt tr[data-id]{cursor:pointer}
+#jt tr[data-id]:hover td{background:var(--pan)}
+#jt a{color:var(--ink);font-weight:600}
+</style>
+<section class="view wrap" id="v-journeys">
+  <h1>Every support journey, end to end</h1>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search student, case or need" aria-label="Search">
+    <select id="fl" aria-label="Filter by risk"><option value="">All journeys</option><option value="failing">Failing</option><option value="risk">At risk</option><option value="ok">On track</option><option value="resolved">Resolved</option></select>
+  </div>
+  <p class="small mut" id="jcount"></p>
+  <table class="stack" id="jt"><thead><tr><th>Case</th><th>Student</th><th>Need</th><th>Now with</th><th>ECHO</th><th>Top finding</th></tr></thead><tbody></tbody></table>
+</section>
+
+<style>
+.casehead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:5.5em 14px minmax(0,1fr);gap:10px;padding:8px 0}
+.tl .dot{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--dusk)}
+.tl .s .dot{background:var(--lil)}.tl .sup .dot,.tl .vyes .dot{background:var(--sky)}.tl .bad .dot{background:var(--rose)}
+.tl time{font-size:14px;color:var(--mut)}
+.tl p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.tl .fut{opacity:.55}
+.find{border-left:3px solid var(--rose);padding:6px 0 6px 12px;margin:10px 0}
+.find.l{border-color:var(--lil)}
+.find p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.nba{background:var(--pan2);border-radius:14px;padding:16px;margin-top:6px}
+.nba h3{color:var(--rose)}
+.pass{list-style:none;padding:0;margin:8px 0 0}
+.pass li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pass li:last-child{border:0}
+.brief{white-space:pre-wrap;background:var(--pan2);border-radius:12px;padding:14px;margin-top:10px;font-size:15px;min-height:3em}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--mut);text-decoration:none}
+</style>
+<section class="view wrap" id="v-case">
+  <a class="back" href="#journeys">← All journeys</a>
+  <div class="casehead">
+    <div><p class="mut small" id="cId" style="margin:0 0 6px"></p><h1 id="cWho"></h1><p class="mut" id="cMeta" style="margin-top:10px"></p></div>
+    <div style="text-align:right"><div id="cRisk"></div><p class="small mut" id="cStatus" style="margin-top:6px"></p></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h2>Journey map</h2>
+    <div class="mapw" id="cMapW"><svg id="cMap" data-h="230" role="img" aria-label="Referral journey map"></svg></div>
+    <p class="small mut">Arcs above are forward handoffs. Rose arcs below are loops back to a department the student already saw.</p>
+  </div>
+  <div class="cgrid">
+    <div class="card"><h2>Timeline</h2><ul class="tl" id="cTl"></ul></div>
+    <div style="display:grid;gap:20px;align-content:start">
+      <div class="card"><h2>Next best action</h2><div id="cNba"></div></div>
+      <div class="card"><h2>What ECHO found</h2><div id="cFind"></div></div>
+      <div class="card"><h2>Context passport</h2><p class="small mut" style="margin:0">What travels with the student to <span id="cCur"></span>, based on their consent.</p><ul class="pass" id="cPass"></ul></div>
+      <div class="card"><h2>Handoff brief</h2><p class="small mut">A short brief for the case manager, written from the consented case record.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bGo">Write the brief</button><button id="bCopy" disabled>Copy</button></div>
+        <div class="brief" id="bOut" hidden></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.dep{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) repeat(3,minmax(0,7em));gap:10px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.dep .load{height:14px;border-radius:7px;background:var(--pan2);overflow:hidden}
+.dep .load i{display:block;height:100%;background:var(--dusk)}
+.dep .load i.hot{background:var(--rose)}
+.dep b{font-family:"Inter Tight";font-weight:300;font-size:26px;display:block;line-height:1}
+.dep small{color:var(--mut);font-size:13px}
+.dhead{color:var(--mut);font-size:14px;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.dep{grid-template-columns:repeat(3,minmax(0,1fr))}.dep>:first-child,.dep>.load{grid-column:1/-1}.dhead{display:none}}
+</style>
+<section class="view wrap" id="v-departments">
+  <h1 id="dTitle">Where journeys get stuck</h1>
+  <p class="mut" style="margin-top:12px;max-width:68ch">Orchestrate uses this to choose the next action: how full each department is, how fast it usually answers, and how many flagged journeys are sitting with it.</p>
+  <div class="card" style="margin-top:24px">
+    <div class="dep dhead"><span>Department</span><span>Caseload vs capacity</span><span>Flagged here</span><span>First reply</span><span>Sent elsewhere</span></div>
+    <div id="deps"></div>
+  </div>
+</section>
+
+<style>
+.layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+@media(max-width:900px){.layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.layers{grid-template-columns:minmax(0,1fr)}}
+.layer h3{font-size:24px;font-weight:300;margin-bottom:8px}
+.layer h3 b{color:var(--rose);font-weight:600}
+.layer p{color:var(--mut);font-size:15px}
+.arch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.arch span{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
+.arch i{color:var(--dusk);font-style:normal}
+ul.plain{padding-left:20px;margin:8px 0}ul.plain li{margin:6px 0}
+</style>
+<section class="view wrap" id="v-about">
+  <h1>No student lost. No referral forgotten.</h1>
+  <p class="mut" style="margin-top:12px;max-width:68ch">Referral systems record that a handoff happened. NEXUS checks that the student actually got help, and ECHO watches for the moment a journey starts to fail.</p>
+  <div class="layers">
+    <div class="card layer"><h3><b>1</b> Understand</h3><p>Claude reads the student's own words and builds a structured request: category, urgency, needs, safety flag and who should act first.</p></div>
+    <div class="card layer"><h3><b>2</b> Connect</h3><p>A consent-gated context passport travels with the student, so the next department starts informed and the student doesn't retell their story.</p></div>
+    <div class="card layer"><h3><b>3</b> Orchestrate</h3><p>The next best action weighs urgency, days waiting, department load and what has already been tried, then does it in one click.</p></div>
+    <div class="card layer"><h3><b>4</b> Verify · ECHO</h3><p>ECHO watches the whole journey, asks the student whether help arrived, and alerts a human when a journey fails.</p></div>
+  </div>
+  <div class="row2">
+    <div class="card"><h2>ECHO detectors</h2><table><thead><tr><th>Detector</th><th>Fires when</th></tr></thead><tbody id="detTable"></tbody></table></div>
+    <div class="card"><h2>Safeguards</h2>
+      <ul class="plain">
+        <li>Flags go to a human case manager, never straight to the student.</li>
+        <li>Counselling notes are withheld unless the student opts in. Every share is logged in the timeline.</li>
+        <li>Safety signals at intake set urgency to critical and show emergency numbers: 112 for emergencies, Tele-MANAS 14416 for mental health support in India.</li>
+        <li>Role-based access and an audit trail, in line with India's DPDP Act 2023.</li>
+      </ul>
+      <h2 style="margin-top:20px">Production architecture</h2>
+      <div class="arch"><span>Student portal, WhatsApp, email</span><i>→</i><span>Understand: LLM intake</span><i>→</i><span>Case + event store (Postgres)</span><i>→</i><span>ECHO rule engine (hourly)</span><i>→</i><span>Case manager console</span><i>→</i><span>Connectors: LMS, ERP, ticketing</span></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#1a0f1f;padding:12px 18px;border-radius:12px;font-weight:500;max-width:min(92vw,560px);box-shadow:0 8px 30px #0008;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.on{opacity:1}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const D={
+ adv:{n:'Academic Advising',s:'Advising',cap:40,resp:2,base:24,need:'Academic plan'},
+ cou:{n:'Counselling',s:'Counselling',cap:22,resp:3,base:17,need:'Wellbeing support'},
+ fin:{n:'Financial Aid',s:'Fin. Aid',cap:30,resp:4,base:25,need:'Fee or funding help'},
+ reg:{n:'Registrar',s:'Registrar',cap:35,resp:3,base:20,need:'Records fix'},
+ dis:{n:'Disability Services',s:'Disability',cap:14,resp:5,base:12,need:'Exam accommodation'},
+ hou:{n:'Housing',s:'Housing',cap:20,resp:2,base:11,need:'Hostel repair or move'},
+ int:{n:'International Office',s:'Intl Office',cap:14,resp:3,base:9,need:'Visa documents'},
+ car:{n:'Career Services',s:'Careers',cap:25,resp:2,base:10,need:'Career guidance'},
+ dos:{n:'Dean of Students',s:'Case mgr',cap:12,resp:1,base:6,need:'Case ownership'}
+};
+const URG={1:'low',2:'medium',3:'high',4:'critical'};
+const THR={1:7,2:4,3:2,4:1};
+const MEAN=new Set(['ack','stf','appt','sup','esc','ctx']);
+const LBL={sub:'Asked for help',ref:'Referred to',ack:'Acknowledged by',smsg:'Student wrote to',stf:'Staff reached out',appt:'Appointment with',sup:'Support delivered by',done:'Referral marked complete',vsent:'Check-in sent',vyes:'Student confirmed help',vno:'Student says not helped',esc:'Owner assigned:',ctx:'Context shared with'};
+const DETS=[
+ ['loop','Circular referral','A department appears twice in the journey and no single owner has been assigned.'],
+ ['chain','Long referral chain','Three or more handoffs and no support delivered.'],
+ ['close','False completion','The referral system marked the case complete but no support was recorded.'],
+ ['stall','Stalled case','No meaningful staff action for longer than the urgency allows: 1 day critical, 2 high, 4 medium, 7 low.'],
+ ['silent','Student went quiet','No student message since the last handoff for 3 days (2 if critical).'],
+ ['retell','Repeated explanation','The student has sent near-identical messages to different departments and no context was shared.'],
+ ['vno','Help didn\'t work','The student answered the verification check-in with "no".'],
+ ['unver','Unverified help','Support was recorded but nobody confirmed it with the student.']
+];
+
+/* ---------- seed data ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const E=(d,t,dep,by,x)=>({d,t,dep,by,x});
+function story(){return[
+ {id:'C-1042',name:'Ananya Rao',prog:'B.Tech CSE, year 2',cat:'Fees and wellbeing',need:'fin',u:3,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-16,'sub','adv','s',"I'm falling behind in my courses because I can't pay my hostel fees and I'm so stressed I can't sleep before exams."),
+  E(-15,'ack','adv','f','Advisor replied: suggested talking to Counselling about the stress.'),
+  E(-14,'ref','cou','f','Referred to Counselling'),
+  E(-12,'smsg','cou','s',"I can't sleep and I'm stressed about exams because my hostel fees are unpaid and I'm falling behind."),
+  E(-11,'ref','fin','f','Counselling intake: fees are the main stressor. Referred to Financial Aid.'),
+  E(-9,'smsg','fin','s',"My hostel fees are unpaid, I'm falling behind in courses and I can't sleep. Exams are close."),
+  E(-8,'ref','adv','f','Financial Aid: fee deferral needs advisor sign-off on academic standing. Referred back to Advising.'),
+  E(-8,'done','fin','sys','Referral system: Financial Aid referral marked complete.')]},
+ {id:'C-1043',name:'Rahul Thapa',prog:'M.Sc Physics, year 1 (international)',cat:'Visa and immigration',need:'int',u:3,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-13,'sub','int','s','My visa extension needs a bonafide certificate and enrolment letter. The FRRO deadline is in 3 weeks.'),
+  E(-12,'ack','int','f','International Office: please get the enrolment letter from the Registrar.'),
+  E(-12,'ref','reg','f','Referred to Registrar for enrolment letter'),
+  E(-10,'smsg','reg','s','I need an enrolment letter and bonafide certificate for my visa extension. The FRRO deadline is close.'),
+  E(-7,'ref','int','f','Registrar: visa letters are issued by the International Office. Referred back.'),
+  E(-7,'done','reg','sys','Referral system: Registrar referral marked complete.'),
+  E(-4,'smsg','int','s','Still waiting. Registrar sent me back here. I need the enrolment letter for my visa extension before the FRRO deadline.')]},
+ {id:'C-1051',name:'Fatima Sheikh',prog:'B.A. Psychology, year 3',cat:'Exam accommodation',need:'dis',u:3,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-10,'sub','dis','s','I have a documented visual impairment and need extra time and a reader for my end-semester exams starting soon.'),
+  E(-9,'ack','dis','f','Disability Services: documents received, will review.'),
+  E(-5,'smsg','dis','s','Following up on my exam accommodation request. Exams start soon.'),
+  E(2,'smsg','dis','s',"Exams begin in 3 days and I still don't have confirmation of extra time or a reader.")]},
+ {id:'C-1055',name:'Arjun Nair',prog:'B.Com, year 1',cat:'Wellbeing',need:'cou',u:4,consent:{words:false,couns:false},out:'yes',ev:[
+  E(-7,'sub','adv','s',"I haven't been to class in two weeks. Everything feels pointless and I don't know who to talk to."),
+  E(-6,'ack','adv','f','Advisor flagged a wellbeing concern.'),
+  E(-6,'ref','cou','f','Urgent referral to Counselling'),
+  E(-5,'ack','cou','f','Counselling emailed an appointment booking link.')]},
+ {id:'C-1066',name:'Priya Das',prog:'B.Sc Nursing, year 2',cat:'Fees and funding',need:'fin',u:3,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-5,'sub','adv','s',"My scholarship hasn't been credited and I've been told I'll be dropped from the course list."),
+  E(-4,'ref','fin','f','Referred to Financial Aid'),
+  E(-4,'ack','fin','f','Financial Aid asked the student to submit a bank details form.'),
+  E(-3,'stf','fin','f','Automated email reminder about the form.')]},
+ {id:'C-1060',name:'Meera Iyer',prog:'B.Des, year 2',cat:'Fees and funding',need:'fin',u:2,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-9,'sub','fin','s',"My father lost his job and I can't pay this semester's fees."),
+  E(-8,'ack','fin','f','Financial Aid acknowledged and booked a call.'),
+  E(-6,'appt','fin','f','Call with funding officer.'),
+  E(-4,'sup','fin','f','Emergency bursary of ₹15,000 approved and fee deadline extended.'),
+  E(-3,'vsent','fin','sys','Check-in: "Did you get the help you needed?"'),
+  E(-2,'vyes','fin','s','Yes, fees are paid. Thank you!')]},
+ {id:'C-1061',name:'Kabir Singh',prog:'B.Tech Mechanical, year 3',cat:'Accommodation',need:'hou',u:2,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-11,'sub','hou','s','The ceiling in my hostel room leaks and the room floods when it rains. My laptop got damaged.'),
+  E(-10,'ack','hou','f','Housing raised a maintenance ticket.'),
+  E(-6,'sup','hou','f','Maintenance ticket closed: repair done.'),
+  E(-6,'done','hou','sys','Referral system: ticket marked complete.'),
+  E(-4,'vsent','hou','sys','Check-in: "Did you get the help you needed?"'),
+  E(-2,'vno','hou','s','Nobody came. The room still floods when it rains.')]},
+ {id:'C-1064',name:'Zoya Khan',prog:'MBA, year 1',cat:'Careers and internships',need:'car',u:1,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-2,'sub','car','s','I want help with my CV before summer internship applications open.'),
+  E(-1,'ack','car','f','Career Services booked a CV review for next week.')]},
+ {id:'C-1070',name:'Dev Patel',prog:'B.Sc Mathematics, year 2',cat:'Records and registration',need:'reg',u:2,consent:{words:true,couns:false},out:'yes',ev:[
+  E(-6,'sub','reg','s',"My course registration shows a subject I dropped, and it's blocking my exam hall ticket."),
+  E(-5,'ref','adv','f','Registrar: needs advisor approval for the course change.'),
+  E(-4,'ack','adv','f','Advisor approved the change.'),
+  E(-3,'ref','reg','f','Advisor approval sent back to Registrar.'),
+  E(1,'sup','reg','f','Registration corrected and hall ticket issued.')]}
+];}
+const CATS=[
+ {c:'Fees and funding',d:'fin',m:["I can't pay my semester fees before the deadline.","My scholarship instalment still hasn't arrived."]},
+ {c:'Academic progress',d:'adv',m:['I failed two internals and I am worried about losing my year.','I need to change my elective but the portal is closed.']},
+ {c:'Wellbeing',d:'cou',m:["I've been feeling very low and homesick since the semester started.",'I get panic attacks before presentations.']},
+ {c:'Exam accommodation',d:'dis',m:['I have dyslexia and need extra time in exams.','I broke my wrist and need a scribe for my exams.']},
+ {c:'Accommodation',d:'hou',m:['My hostel roommate situation is making it impossible to study.','The water supply in my hostel block has been off for days.']},
+ {c:'Records and registration',d:'reg',m:['My marks card has the wrong name spelling.','I need an official transcript for a job application.']},
+ {c:'Visa and immigration',d:'int',m:['I need a letter for my residence permit renewal.','My passport is expiring and I need a university letter.']},
+ {c:'Careers and internships',d:'car',m:['I need help preparing for placement interviews.','My internship offer letter needs a university NOC.']}
+];
+const FN=['Aditi','Rohan','Sneha','Vikram','Nisha','Aman','Ishita','Karan','Pooja','Siddharth','Tanvi','Yash','Riya','Nikhil','Aisha','Harsh','Lakshmi','Omar','Sana','Varun','Neha','Manav','Divya','Rahul','Kavya','Arnav','Swati','Imran','Bhavna','Gaurav'];
+const LN=['Sharma','Reddy','Gupta','Joshi','Kulkarni','Bose','Pillai','Mehta','Chatterjee','Verma','Hegde','Ali','Banerjee','Rao','Fernandes','Mishra','Naidu','Desai','Kapoor','Saxena'];
+const PR=['B.Tech ECE','B.Sc Chemistry','B.A. Economics','M.Tech AI','B.Com','BBA','M.A. English','B.Pharm','B.Arch','LLB'];
+function gen(){
+ const r=rng(42),pick=a=>a[Math.floor(r()*a.length)],out=[];
+ for(let i=0;i<29;i++){
+  const k=pick(CATS),o=-1-Math.floor(r()*19),entry=r()<.3&&k.d!=='adv'?'adv':k.d,u=r()<.2?3:r()<.55?2:1;
+  const ev=[E(o,'sub',entry,'s',pick(k.m))];let d=o;
+  if(entry!==k.d){ev.push(E(d+1,'ack',entry,'f',`${D[entry].n} replied.`),E(d+1,'ref',k.d,'f',`Referred to ${D[k.d].n}`));d+=1}
+  const x=r();
+  if(x<.48){ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(d+2,'appt',k.d,'f','Meeting with the student.'),E(d+3,'sup',k.d,'f',`${D[k.d].need} provided.`),E(d+4,'vsent',k.d,'sys','Check-in: "Did you get the help you needed?"'),E(d+5,'vyes',k.d,'s','Yes, sorted. Thanks.'))}
+  else if(x<.72){ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(Math.max(d+2,-1),'appt',k.d,'f','Meeting with the student.'),E(Math.max(d+4,1),'sup',k.d,'f',`${D[k.d].need} provided.`))}
+  else if(x<.86){ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(d+2,'sup',k.d,'f',`${D[k.d].need} provided.`))}
+  else{ev.push(E(d+1,'ack',k.d,'f',`${D[k.d].n} acknowledged.`),E(d+3,'smsg',k.d,'s','Any update on my request? '+pick(k.m)))}
+  out.push({id:'C-'+(1001+i),name:pick(FN)+' '+pick(LN),prog:pick(PR)+', year '+(1+Math.floor(r()*3)),cat:k.c,need:k.d,u,consent:{words:r()<.8,couns:false},out:r()<.85?'yes':'no',ev});
+ }
+ return out;
+}
+function today(){const t=new Date();return[t.getFullYear(),t.getMonth(),t.getDate()]}
+function fresh(){const cs=[...story(),...gen()];cs.forEach(c=>c.ev.sort((a,b)=>a.d-b.d));return{day:0,base:today(),cases:cs,next:1101}}
+
+let S, undo=[];
+try{S=JSON.parse(localStorage.getItem('nexus-echo-v1'))}catch(e){}
+if(!S||!S.cases)S=fresh();
+const save=()=>{try{localStorage.setItem('nexus-echo-v1',JSON.stringify(S))}catch(e){}};
+
+/* ---------- ECHO engine ---------- */
+const fmt=d=>{const[y,m,dd]=S.base;return new Date(y,m,dd+d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})};
+const seen=c=>c.ev.filter(e=>e.d<=S.day);
+const last=(E,t)=>E.filter(e=>e.t===t).at(-1);
+function path(c){const p=[];for(const e of seen(c)){if(e.t==='sub'||e.t==='ref'||e.t==='esc'){if(p.at(-1)!==e.dep)p.push(e.dep)}}return p}
+const cur=c=>path(c).at(-1);
+function status(c){const E=seen(c);const i=E.map(e=>e.t).lastIndexOf('sup');if(i<0)return'open';const a=E.slice(i+1);if(a.some(e=>e.t==='vyes'))return'resolved';if(a.some(e=>e.t==='vno'))return'open';return'verifying'}
+const STOP=new Set('i my me the and a an to of for in on is it am be but so that this was have has not can at with we are i\'m i\'ve don\'t can\'t still need from because before about been'.split(' '));
+const toks=s=>new Set(s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.replace(/s$/,'')));
+function sim(a,b){const A=toks(a),B=toks(b);let n=0;A.forEach(w=>B.has(w)&&n++);return A.size&&B.size?n/Math.sqrt(A.size*B.size):0}
+
+function detect(c){
+ const E=seen(c),st=status(c),F=[];if(st==='resolved')return F;
+ const refs=E.filter(e=>e.t==='ref'),lr=refs.at(-1),escs=E.filter(e=>e.t==='esc'),le=escs.at(-1);
+ const owned=!!le&&(!lr||le.d>=lr.d);const p=path(c);const hasSup=E.some(e=>e.t==='sup');
+ if(!owned){
+  const s=new Set();let loop=null;p.forEach(d=>{if(s.has(d)&&!loop)loop=d;s.add(d)});
+  if(loop)F.push({k:'loop',w:35,h:'Circular referral',x:`Sent back to ${D[loop].n}: ${p.map(d=>D[d].s).join(' → ')}`});
+  else if(refs.length>=3&&!hasSup)F.push({k:'chain',w:25,h:'Long referral chain',x:`${refs.length} handoffs and no support delivered`});
+  const dn=last(E,'done');
+  if(dn&&!E.some(e=>e.t==='sup'&&e.d>=dn.d))F.push({k:'close',w:25,h:'Marked complete, nobody helped',x:`The referral system closed this on ${fmt(dn.d)}, but no support was ever recorded`});
+ }
+ const ls=last(E,'sup'),vn=last(E,'vno');
+ if(vn&&(!ls||vn.d>=ls.d)&&!(le&&le.d>=vn.d))F.push({k:'vno',w:45,h:"Student says the help didn't work",x:`“${vn.x}”`});
+ if(st!=='verifying'){
+  const an=E.filter(e=>MEAN.has(e.t)||e.t==='ref'||e.t==='sub').at(-1);const g=S.day-an.d;
+  if(g>THR[c.u])F.push({k:'stall',w:15+Math.min(20,g*2),h:`No progress for ${g} days`,x:`Last real action was on ${fmt(an.d)}. The limit for ${URG[c.u]} urgency is ${THR[c.u]} day${THR[c.u]>1?'s':''}.`});
+ }else{
+  const vs=E.filter(e=>e.t==='vsent'&&e.d>=ls.d).at(-1);
+  if(!vs&&S.day-ls.d>=2)F.push({k:'unver',w:12,h:'Help recorded, never checked',x:`${D[ls.dep].n} recorded support on ${fmt(ls.d)}. Nobody has asked the student if it worked.`});
+  if(vs&&S.day-vs.d>=4)F.push({k:'unver',w:10,h:'No answer to the check-in',x:`Check-in sent ${S.day-vs.d} days ago with no reply`});
+ }
+ const stu=E.filter(e=>e.by==='s').at(-1),ho=[...refs,...escs].sort((a,b)=>a.d-b.d).at(-1),sf=last(E,'stf');
+ if(ho&&stu&&stu.d<ho.d&&st!=='verifying'){
+  const an=Math.max(ho.d,sf?sf.d:-1e9),g=S.day-an;
+  if(g>=(c.u>=4?2:3))F.push({k:'silent',w:c.u>=3?30:20,h:'Student went quiet after handoff',x:`No reply since being sent to ${D[ho.dep].n} ${S.day-ho.d} days ago`});
+ }
+ const ms=E.filter(e=>e.by==='s'&&(e.t==='sub'||e.t==='smsg'));let k=0,lre=null;const dd=new Set();
+ ms.forEach((m,i)=>{if(ms.slice(0,i).some(o=>o.dep!==m.dep&&sim(o.x,m.x)>=.3)){k++;lre=m;dd.add(m.dep);ms.slice(0,i).forEach(o=>dd.add(o.dep))}});
+ const cx=last(E,'ctx');
+ if(k&&!(cx&&cx.d>=lre.d)&&!(le&&le.d>=lre.d))F.push({k:'retell',w:10+5*k,h:`Told the same story ${k+1} times`,x:`Near-identical messages to ${[...dd].map(d=>D[d].n).join(', ')}`});
+ return F.sort((a,b)=>b.w-a.w);
+}
+const MULT={1:.8,2:1,3:1.2,4:1.4};
+function assess(c){const st=status(c),F=detect(c),r=Math.min(100,Math.round(F.reduce((s,f)=>s+f.w,0)*MULT[c.u]));
+ const lv=st==='resolved'?'resolved':r>=60?'failing':r>=25?'risk':'ok';return{c,st,F,r,lv}}
+const LV={failing:['Failing','failing'],risk:['At risk','risk'],ok:['On track','ok'],resolved:['Resolved','ok']};
+const chip=a=>`<span class="chip ${LV[a.lv][1]}">${LV[a.lv][0]}${a.lv!=='resolved'?' · '+a.r:''}</span>`;
+function loadOf(d,A){return D[d].base+A.filter(a=>a.st!=='resolved'&&cur(a.c)===d).length}
+
+/* ---------- Orchestrate ---------- */
+function nba(a,A){
+ const c=a.c,k=new Set(a.F.map(f=>f.k)),cd=cur(c),p=[...new Set(path(c))].filter(d=>d!=='dos');
+ const names=p.map(d=>D[d].n).join(', ');
+ if(k.has('vno'))return{k:'own',h:'Reopen and assign one case manager',why:`The student told us the fix didn't work. One named owner from the Dean of Students office follows it through instead of another ticket.`};
+ if(k.has('loop')||k.has('chain')||k.has('close'))return{k:'own',h:'Stop the loop: one owner and a joint meeting',why:`${p.length} departments have each handed this on. A case manager owns it and books one meeting with ${names}.`};
+ if(k.has('silent'))return c.u>=3?{k:'reach',h:'Welfare check: call or SMS the student today',why:`${URG[c.u][0].toUpperCase()+URG[c.u].slice(1)} urgency and no reply since the handoff. Email alone isn't reaching them.`}:{k:'reach',h:'Send a friendly nudge with one clear next step',why:'The student stopped replying after being referred. A short message with a booked slot usually restarts it.'};
+ if(k.has('stall')){const l=loadOf(cd,A),pc=Math.round(l/D[cd].cap*100);return{k:'esc',h:`Escalate to the ${D[cd].n} lead, 24-hour deadline`,why:`${D[cd].n} is at ${pc}% of capacity and usually replies in ${D[cd].resp} days, but this case has waited longer than its urgency allows.`}}
+ if(k.has('retell'))return{k:'ctx',h:`Share the context passport with ${D[cd].n}`,why:"The student has explained the same problem more than once. Sharing the consented summary means they won't have to again."};
+ if(a.st==='verifying')return{k:'ver',h:'Ask the student if it worked',why:'Support is recorded, but only the student can confirm it helped.'};
+ if(a.st==='resolved')return{k:null,h:'Closed and verified',why:'The student confirmed they got the help they needed.'};
+ return{k:null,h:'Keep watching',why:'The journey is moving within its time limits. ECHO checks it again every day.'};
+}
+const SUP={fin:'Fee deferral approved and bursary application fast-tracked.',adv:'Recovery study plan agreed with the advisor.',cou:'Counselling sessions started.',reg:'Records corrected.',dis:'Extra time and a reader confirmed for all exams.',hou:'Repair verified in person and temporary room provided.',int:'Enrolment and bonafide letters issued for the FRRO.',car:'CV reviewed and placement prep booked.'};
+function apply(kind,c,A){
+ undo.push(JSON.stringify(S));if(undo.length>30)undo.shift();
+ const d=S.day,cd=cur(c),p=[...new Set(path(c))].filter(x=>x!=='dos'),names=p.map(x=>D[x].n).join(', ');let msg='';
+ const add=(...e)=>c.ev.push(...e);
+ if(kind==='own'){add(E(d,'esc','dos','f',`Case manager assigned as single owner. Joint meeting booked with ${names}.`),E(d+1,'appt','dos','f',`Joint meeting held with ${names} and the student.`),E(d+2,'sup',c.need,'f',SUP[c.need]));msg='Case manager assigned. Joint meeting booked for tomorrow.'}
+ if(kind==='reach'){add(E(d,'stf',cd,'f','Case manager called and sent an SMS with a booked appointment slot.'),E(d+1,'smsg',cd,'s',"Sorry, I wasn't checking email. Yes, I can come tomorrow."),E(d+2,'appt',cd,'f',`Appointment with ${D[cd].n}.`));msg='Welfare call logged. ECHO will watch for a reply.'}
+ if(kind==='esc'){add(E(d,'esc',cd,'f',`Escalated to the ${D[cd].n} lead with a 24-hour deadline.`),E(d+1,'appt',cd,'f',`${D[cd].n} lead met the student.`),E(d+2,'sup',cd,'f',SUP[cd]||SUP[c.need]));msg=`Escalated to the ${D[cd].n} lead.`}
+ if(kind==='ctx'){add(E(d,'ctx',cd,'sys',`Consented case summary shared with ${D[cd].n}. The student won't need to repeat their story.`));msg=`Context passport shared with ${D[cd].n}.`}
+ if(kind==='ver'){add(E(d,'vsent',cd,'sys','Check-in: "Did you get the help you needed?"'),c.out==='no'?E(d+1,'vno',cd,'s',"Not really, it's still not sorted."):E(d+1,'vyes',cd,'s','Yes, it is sorted now. Thank you.'));msg='Check-in sent to the student.'}
+ c.ev.sort((a,b)=>a.d-b.d);save();render();toast(msg);
+}
+function autoVerify(){let n=0;for(const c of S.cases){if(status(c)!=='verifying')continue;const E=seen(c),ls=last(E,'sup');
+ if(!E.some(e=>e.t==='vsent'&&e.d>=ls.d)&&S.day-ls.d>=1&&!c.ev.some(e=>e.t==='vsent'&&e.d>=ls.d)){c.ev.push(E_(S.day,'vsent',ls.dep,'sys','Check-in: "Did you get the help you needed?"'),c.out==='no'?E_(S.day+1,'vno',ls.dep,'s',"No, the problem is still there."):E_(S.day+1,'vyes',ls.dep,'s','Yes, that helped. Thanks.'));c.ev.sort((a,b)=>a.d-b.d);n++}}return n}
+const E_=E;
+
+/* ---------- views ---------- */
+let mapN=0;
+function drawMap(svg,c,lv){
+ const wrap=svg.parentElement,p=path(c),u=[...new Set(p)],nodes=['stu',...u,'end'],n=nodes.length;
+ const w=Math.max(wrap.clientWidth||600,n*104),h=+svg.dataset.h,cy=h*.42,gap=w/n,nw=Math.min(124,gap-14),nh=42,X=i=>gap*i+gap/2,ix=d=>nodes.indexOf(d);
+ svg.style.width=w+'px';svg.setAttribute('width',w);svg.setAttribute('height',h);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ const id='m'+(++mapN),st=status(c),bad=lv==='failing';
+ let s=`<defs>${[['d','var(--dusk)'],['r','var(--rose)'],['s','var(--sky)']].map(([k,col])=>`<marker id="${id}${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${col}"/></marker>`).join('')}</defs>`;
+ const line=(a,b,col,mk,dash,lab)=>{const x1=X(a)+nw/2,x2=X(b)-nw/2;s+=`<line x1="${x1}" y1="${cy}" x2="${x2}" y2="${cy}" style="stroke:${col};stroke-width:2.5${dash?';stroke-dasharray:6 5':''}" marker-end="url(#${id}${mk})"/>`;if(lab)s+=`<text x="${(x1+x2)/2}" y="${cy-8}" text-anchor="middle" style="fill:var(--mut);font-size:13px">${lab}</text>`};
+ const arc=(a,b,up,col,mk,lab,dash)=>{const x1=X(a)+(up?8:-8),x2=X(b)+(up?-8:8),y=up?cy-nh/2:cy+nh/2,H=(up?-1:1)*(30+Math.abs(b-a)*14),mx=(x1+x2)/2;
+  s+=`<path d="M${x1} ${y}C${x1} ${y+H} ${x2} ${y+H} ${x2} ${y}" fill="none" style="stroke:${col};stroke-width:${up?2.5:3.5}${dash?';stroke-dasharray:6 5':''}" marker-end="url(#${id}${mk})"/>`;
+  if(lab)s+=`<text x="${mx}" y="${y+H*.75+(up?-6:16)}" text-anchor="middle" style="fill:${up?'var(--mut)':'var(--rose)'};font-size:13px;font-weight:600">${lab}</text>`};
+ line(0,1,'var(--dusk)','d',false,'');
+ for(let i=0;i<p.length-1;i++){const a=ix(p[i]),b=ix(p[i+1]);if(b===a+1)line(a,b,'var(--dusk)','d',false,String(i+1));else if(b>a)arc(a,b,true,'var(--dusk)','d',String(i+1));else arc(a,b,false,'var(--rose)','r','loop '+(i+1))}
+ const ci=ix(p.at(-1)),ei=n-1,endCol=st==='resolved'?'var(--sky)':bad?'var(--rose)':'var(--dusk)',mk=st==='resolved'?'s':bad?'r':'d';
+ if(ci===ei-1)line(ci,ei,endCol,mk,st!=='resolved','');else arc(ci,ei,true,endCol,mk,'',st!=='resolved');
+ nodes.forEach((d,i)=>{const x=X(i)-nw/2,isCur=i===ci&&st!=='resolved';
+  const lab=d==='stu'?'Student':d==='end'?(st==='resolved'?'Helped ✓':st==='verifying'?'Checking…':bad?'No help yet':'In progress'):D[d].s;
+  const stroke=d==='end'?endCol:isCur?(bad?'var(--rose)':'var(--sky)'):'var(--line)';
+  s+=`<rect x="${x}" y="${cy-nh/2}" width="${nw}" height="${nh}" rx="12" style="fill:${d==='end'?'var(--bg)':'var(--pan2)'};stroke:${stroke};stroke-width:${isCur||d==='end'?2.5:1.5}"/><text x="${X(i)}" y="${cy+5}" text-anchor="middle" style="fill:${d==='end'?endCol:'var(--ink)'};font-size:14px;font-weight:${isCur?600:500}">${esc(lab)}</text>`;
+});
+ svg.innerHTML=s;
+}
+
+function command(A){
+ const open=A.filter(a=>a.st!=='resolved'),fail=A.filter(a=>a.lv==='failing'),risk=A.filter(a=>a.lv==='risk'),res=A.filter(a=>a.st==='resolved');
+ const fc=fail.filter(a=>a.F.some(f=>f.k==='close'||f.k==='vno')).length;
+ $('#cmdTitle').textContent=fail.length?`${fail.length} support journey${fail.length>1?'s are':' is'} failing right now`:'No support journeys are failing right now';
+ $('#cmdSub').textContent=fail.length?`${fc} of them look finished in the referral system. ECHO checks whether students were actually helped, and flags the journeys where they weren't.`:'Every open journey is moving within its time limits. ECHO checks again each day.';
+ const top=[...open].sort((a,b)=>b.r-a.r)[0];
+ if(top){$('#heroWho').textContent=`${top.c.name} · ${top.c.cat}`;$('#heroRisk').innerHTML=chip(top);$('#heroChips').innerHTML=top.F.map(f=>`<span class="chip ${top.lv==='failing'?'failing':'risk'}">${esc(f.h)}</span>`).join('');
+  const n=nba(top,A);$('#heroAct').innerHTML=`<b>Next best action:</b> ${esc(n.h)}`;$('#heroOpen').dataset.id=top.c.id;drawMap($('#heroMap'),top.c,top.lv)}
+ const days=res.map(a=>{const E=seen(a.c);return last(E,'vyes').d-E[0].d}).sort((a,b)=>a-b),med=days.length?days[Math.floor(days.length/2)]:0;
+ $('#kpis').innerHTML=[[open.length,'open journeys'],[fail.length,'failing, need a human'],[risk.length,'at risk'],[med+' d','median time to confirmed help']].map(([v,l],i)=>`<div class="kpi"><b class="${i===1?'failing':i===2?'risk':''}">${v}</b><span>${l}</span></div>`).join('');
+ const sysDone=A.filter(a=>seen(a.c).some(e=>e.t==='done'||e.t==='sup')).length,ver=res.length,N=A.length;
+ $('#truth').innerHTML=[['Referral system: closed',sysDone,''],['ECHO: student confirmed',ver,'s']].map(([l,v,cl])=>`<div class="bar"><span>${l}</span><i class="${cl}" style="width:${v/N*100}%"></i><em>${v}</em></div>`).join('')+`<p class="small mut">${sysDone-ver} of ${N} cases look done in the old system but have no confirmation from the student.</p>`;
+ const cnt=DETS.map(([k,h])=>[h,A.filter(a=>a.F.some(f=>f.k===k)).length]),mx=Math.max(1,...cnt.map(x=>x[1]));
+ $('#detbars').innerHTML=cnt.map(([h,v])=>`<div class="bar"><span>${h}</span><i class="r" style="width:${v/mx*100}%;opacity:${v?1:.25}"></i><em>${v}</em></div>`).join('');
+ const fl=[...fail,...risk].sort((a,b)=>b.r-a.r).slice(0,8);
+ $('#alerts').innerHTML=fl.length?fl.map(a=>{const n=nba(a,A);return`<div class="alert"><div><a href="#case-${a.c.id.slice(2)}">${esc(a.c.name)}</a> <span class="mut small">${esc(a.c.cat)}</span><div class="small mut" style="margin-top:4px">${esc(a.F[0]?.h||'')} → <span style="color:var(--ink)">${esc(n.h)}</span></div></div><div style="display:flex;gap:8px;align-items:center">${chip(a)}${n.k?`<button data-act="${n.k}" data-id="${a.c.id}">Act</button>`:''}</div></div>`}).join(''):'<p class="mut">Nothing flagged. Advance the day to see ECHO at work.</p>';
+}
+
+function journeys(A){
+ const q=$('#q').value.trim().toLowerCase(),f=$('#fl').value;
+ const L=A.filter(a=>(!f||a.lv===f)&&(!q||[a.c.id,a.c.name,a.c.cat,D[cur(a.c)].n].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.lv==='resolved'?-1:b.r)-(a.lv==='resolved'?-1:a.r));
+ $('#jcount').textContent=`${L.length} of ${A.length} journeys`;
+ $('#jt tbody').innerHTML=L.map(a=>`<tr data-id="${a.c.id}"><td><a href="#case-${a.c.id.slice(2)}">${a.c.id}</a></td><td>${esc(a.c.name)}</td><td>${esc(a.c.cat)}</td><td>${D[cur(a.c)].n}</td><td>${chip(a)}</td><td class="mut">${esc(a.F[0]?.h||'')}</td></tr>`).join('');
+}
+
+let curCase=null,briefTxt='';
+function caseView(A,id){
+ const a=A.find(x=>x.c.id==='C-'+id);if(!a){location.hash='#journeys';return}
+ const c=a.c,cd=cur(c);if(curCase!==c.id){curCase=c.id;briefTxt='';$('#bOut').hidden=true;$('#bCopy').disabled=true}
+ $('#cId').textContent=`${c.id} · opened ${fmt(c.ev[0].d)}`;$('#cWho').textContent=c.name;
+ $('#cMeta').textContent=`${c.prog} · ${c.cat} · ${URG[c.u]} urgency`;
+ $('#cRisk').innerHTML=chip(a);$('#cStatus').textContent={open:'Open',verifying:'Support given, verifying',resolved:'Resolved and confirmed by student'}[a.st];
+ drawMap($('#cMap'),c,a.lv);
+ const fut=c.ev.filter(e=>e.d>S.day&&(e.t==='appt')&&e.by==='f');
+ $('#cTl').innerHTML=[...seen(c)].reverse().map(e=>{const cls=e.by==='s'?'s':e.t==='sup'||e.t==='vyes'?'sup':e.t==='vno'||e.t==='done'?'bad':'';const who=['ref','ack','smsg','appt','sup','ctx'].includes(e.t)?' '+D[e.dep].n:e.t==='esc'?' '+D[e.dep].n:'';
+  const txt=e.by==='s'&&!c.consent.words&&e.t!=='vyes'&&e.t!=='vno'?'Message withheld: student did not consent to sharing their words.':e.x;
+  return`<li class="${cls}"><time>${fmt(e.d)}</time><span class="dot"></span><div><b>${LBL[e.t]}${esc(who)}</b><p>${esc(txt)}</p></div></li>`}).join('')+fut.map(e=>`<li class="fut"><time>${fmt(e.d)}</time><span class="dot"></span><div><b>Scheduled: ${D[e.dep].n}</b><p>${esc(e.x)}</p></div></li>`).join('');
+ const n=nba(a,A);
+ $('#cNba').innerHTML=`<div class="nba"><h3>${esc(n.h)}</h3><p class="small" style="margin-top:8px">${esc(n.why)}</p>${n.k?`<button class="go" data-act="${n.k}" data-id="${c.id}">Do it now</button>`:''}</div>`;
+ $('#cFind').innerHTML=a.F.length?a.F.map(f=>`<div class="find ${a.lv==='failing'?'':'l'}"><b>${esc(f.h)}</b><p>${esc(f.x)}</p></div>`).join(''):`<p class="mut">${a.st==='resolved'?'Nothing to flag. The student confirmed the help worked.':'No warning signs. The journey is within its time limits.'}</p>`;
+ $('#cCur').textContent=D[cd].n;
+ const isC=cd==='cou';
+ $('#cPass').innerHTML=[['Structured summary and urgency',true],['Departments seen and actions taken',true],["Student's own words",c.consent.words],['Counselling note',c.consent.couns||isC]].map(([l,ok])=>`<li><span>${l}</span><span class="${ok?'ok':'failing'}">${ok?'Shared':'Withheld · no consent'}</span></li>`).join('');
+}
+
+function deps(A){
+ const fl=A.filter(a=>a.lv==='failing'||a.lv==='risk');
+ const rows=Object.keys(D).map(d=>{const l=loadOf(d,A),pc=l/D[d].cap,st=fl.filter(a=>cur(a.c)===d).length,out=A.reduce((s,a)=>s+path(a.c).slice(0,-1).filter(x=>x===d).length,0);return{d,l,pc,st,out}}).sort((a,b)=>b.st-a.st||b.pc-a.pc);
+ const w=rows[0];$('#dTitle').textContent=w.st?`${D[w.d].n} holds the most flagged journeys`:'Where journeys get stuck';
+ $('#deps').innerHTML=rows.map(r=>`<div class="dep"><span><b style="font-size:18px;font-family:Inter;font-weight:600">${D[r.d].n}</b></span><div><div class="load"><i class="${r.pc>.85?'hot':''}" style="width:${Math.min(100,r.pc*100)}%"></i></div><small>${r.l} of ${D[r.d].cap} · ${Math.round(r.pc*100)}%</small></div><div><b class="${r.st?'failing':''}">${r.st}</b><small>flagged</small></div><div><b>${D[r.d].resp} d</b><small>average</small></div><div><b>${r.out}</b><small>handoffs out</small></div></div>`).join('');
+}
+
+function render(){
+ const A=S.cases.map(assess);
+ $('#today').textContent=fmt(S.day)+(S.day?` (+${S.day})`:'');$('#undo').disabled=!undo.length;
+ const h=location.hash.slice(1)||'command',v=h.startsWith('case-')?'case':h;
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+ document.querySelectorAll('#nav a').forEach(x=>x.getAttribute('href')==='#'+(v==='case'?'journeys':v)?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+ if(v==='command')command(A);if(v==='journeys')journeys(A);if(v==='case')caseView(A,h.slice(5));if(v==='departments')deps(A);
+ return A;
+}
+
+/* ---------- intake (Understand) ---------- */
+const PRE=[
+ ['Fees and stress',"I can't pay my hostel fees this month and I'm so stressed about exams that I haven't slept properly in a week. My advisor said to talk to someone but I don't know who."],
+ ['Visa letter',"My visa extension needs an enrolment letter from the university and the FRRO deadline is in two weeks. The Registrar and International Office keep sending me to each other."],
+ ['Exam support','I have a hearing impairment and need a note-taker and a front seat for my practical exams starting on Monday.']
+];
+$('#presets').innerHTML=PRE.map((p,i)=>`<button type="button" data-pre="${i}">${p[0]}</button>`).join('');
+const KW={fin:['fee','fees','scholarship','pay','money','loan','bursary','fund','afford'],cou:['stress','stressed','anxious','anxiety','sleep','slept','depressed','lonely','overwhelm','panic','sad','pointless','homesick','low'],adv:['course','class','grade','falling behind','credit','attendance','advisor','failed','elective'],reg:['registration','transcript','hall ticket','certificate','marks card','records','enrolment'],dis:['disability','impairment','extra time','reader','note-taker','scribe','hearing','visual','dyslexia'],hou:['hostel room','room','leak','roommate','water','hostel block'],int:['visa','frro','passport','international','permit'],car:['internship','job','placement','cv','resume','career']};
+const SAFE=['suicid','kill myself','end my life','self harm','self-harm','hurt myself','want to die','no reason to live'];
+const CATN={fin:'Fees and funding',cou:'Wellbeing',adv:'Academic progress',reg:'Records and registration',dis:'Exam accommodation',hou:'Accommodation',int:'Visa and immigration',car:'Careers and internships'};
+function rules(t){const s=t.toLowerCase(),sc=Object.entries(KW).map(([d,ws])=>[d,ws.filter(w=>s.includes(w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+ const route=(sc.length?sc.slice(0,2):[['adv',1]]).map(([d])=>({dept:d,why:`Mentions ${D[d].need.toLowerCase()}`}));
+ const safety=SAFE.some(w=>s.includes(w));const urgent=/deadline|tomorrow|monday|this week|two weeks|evict|haven't slept|can't sleep|exam/.test(s);
+ const u=safety?4:urgent?3:route.length>1?2:1;
+ if(safety&&route[0].dept!=='cou')route.unshift({dept:'cou',why:'Safety concern: counselling first'});
+ const first=(t.split(/(?<=[.!?])\s/)[0]||t).slice(0,160);
+ return{category:route.length>1&&route[0].dept!==route[1].dept?`${CATN[route[0].dept]} + ${CATN[route[1].dept].toLowerCase()}`:CATN[route[0].dept],urgency:u,summary:`Student reports: ${first}`,needs:route.map(r=>D[r.dept].need),route,safety,first_step:safety?'Duty counsellor contacts the student today.':`${D[route[0].dept].n} contacts the student within ${THR[u]} day${THR[u]>1?'s':''}.`}}
+function valid(v){if(!v||typeof v!=='object')return null;const route=(Array.isArray(v.route)?v.route:[]).filter(r=>r&&D[r.dept]&&r.dept!=='dos').slice(0,3);if(!route.length)return null;
+ return{category:String(v.category||'General support').slice(0,60),urgency:Math.min(4,Math.max(1,parseInt(v.urgency)||2)),summary:String(v.summary||'').slice(0,300),needs:(Array.isArray(v.needs)?v.needs:[]).map(String).slice(0,4),route:route.map(r=>({dept:r.dept,why:String(r.why||'').slice(0,140)})),safety:!!v.safety,first_step:String(v.first_step||'').slice(0,200)}}
+async function getSample(){try{return window.claude?.use?await window.claude.use('sample'):null}catch(e){return null}}
+async function aiUnderstand(t){const s=await getSample();if(!s)return null;
+ const codes=Object.entries(D).filter(([k])=>k!=='dos').map(([k,v])=>`${k} = ${v.n}`).join('; ');
+ const prompt=`You are the "Understand" layer of NEXUS, a university student-support system in India. Read the student's message and return ONLY a JSON object with keys:
+"category": short label, e.g. "Fees and wellbeing";
+"urgency": integer 1-4 (1 low, 2 medium, 3 high: a near deadline or significant distress, 4 critical: any sign of risk to the student's safety);
+"summary": one neutral sentence in the third person;
+"needs": array of 1-4 short needs;
+"route": array of 1-3 objects {"dept": code, "why": short reason}, ordered by who should act first. Codes: ${codes};
+"safety": true if there is any sign of self-harm or danger, else false;
+"first_step": one sentence, the first concrete thing staff should do.
+Student message:
+"""${t}"""`;
+ try{return valid(await s.json(prompt,{modelTier:'quick'}))}catch(e){return null}}
+let draft=null;
+$('#inForm').addEventListener('submit',async ev=>{ev.preventDefault();const t=$('#inText').value.trim();if(t.length<10){$('#inStatus').textContent='Write a sentence or two first.';return}
+ $('#inGo').disabled=true;$('#inStatus').textContent='Understanding…';
+ let r=await aiUnderstand(t),src='Structured by Claude';if(!r){r=rules(t);src='Structured by built-in rules (AI not available here)'}
+ if(SAFE.some(w=>t.toLowerCase().includes(w))){r.safety=true;r.urgency=4}
+ draft={...r,text:t,name:$('#inName').value.trim()||'Anonymous student',prog:$('#inProg').value.trim()||'Programme not given',consent:{words:$('#cWords').checked,couns:$('#cCouns').checked}};
+ $('#inGo').disabled=false;$('#inStatus').textContent='';
+ $('#inOut').innerHTML=`<p class="small mut" style="margin:0">${src}</p><h2 style="margin-top:8px">${esc(r.category)}</h2>
+ ${r.safety?`<div class="crisis"><b>Safety concern detected.</b> Urgency set to critical and the duty counsellor is alerted. If the student is in immediate danger call <b>112</b>. Tele-MANAS mental health helpline (India): <b>14416</b>.</div>`:''}
+ <dl class="kv"><dt>Urgency</dt><dd><span class="chip ${r.urgency>=3?'failing':r.urgency===2?'risk':'ok'}">${URG[r.urgency]}</span></dd><dt>Summary</dt><dd>${esc(r.summary)}</dd><dt>Needs</dt><dd>${r.needs.map(esc).join(' · ')}</dd>
+ <dt>Route</dt><dd><div class="route">${r.route.map((x,i)=>`${i?'<span class="mut">then</span>':''}<b>${D[x.dept].n}</b>`).join('')}</div><p class="small mut" style="margin-top:6px">${r.route.map(x=>esc(x.why)).join(' · ')}</p></dd>
+ <dt>First step</dt><dd>${esc(r.first_step)}</dd><dt>Shared</dt><dd class="small">${draft.consent.words?'Summary and student\'s words':'Summary only'}${draft.consent.couns?', plus counselling note':''}</dd></dl>
+ <button class="go" id="mk">Create case and route it</button>`;
+});
+$('#inOut').addEventListener('click',e=>{if(e.target.id!=='mk'||!draft)return;undo.push(JSON.stringify(S));
+ const r=draft,id='C-'+(S.next++),d=S.day,f=r.route[0].dept,ev=[E(d,'sub',f,'s',r.text)];
+ if(r.route.length>1)ev.push(E(d,'ctx',f,'sys',`Context passport shared with ${r.route.map(x=>D[x.dept].n).join(' and ')} at intake.`));
+ ev.push(E(d+1,'ack',f,'f',`${D[f].n} acknowledged and booked a first contact.`));
+ S.cases.unshift({id,name:r.name,prog:r.prog,cat:r.category,need:f,u:r.urgency,consent:r.consent,out:'yes',ev});save();draft=null;
+ $('#inForm').reset();$('#inOut').innerHTML='<div class="empty"><div><h3>Case created</h3></div></div>';location.hash='#case-'+id.slice(2);toast(`${id} created and routed to ${D[f].n}.`)});
+document.addEventListener('click',e=>{const p=e.target.closest('[data-pre]');if(p){const x=PRE[+p.dataset.pre];$('#inText').value=x[1];$('#inName').value=['Ananya R.','Rahul T.','Sana A.'][+p.dataset.pre];$('#inProg').value=['B.Tech CSE, year 2','M.Sc Physics, year 1','B.Sc Biotech, year 3'][+p.dataset.pre]}});
+
+/* ---------- brief ---------- */
+function briefData(c,a){const cd=cur(c);return{student:c.name,programme:c.prog,category:c.cat,urgency:URG[c.u],now_with:D[cd].n,journey:path(c).map(d=>D[d].n),events:seen(c).filter(e=>!(e.by==='s'&&!c.consent.words)).map(e=>`${fmt(e.d)}: ${LBL[e.t]} ${e.dep?D[e.dep].n:''} — ${e.x}`),echo_findings:a.F.map(f=>f.h+': '+f.x)}}
+function fallbackBrief(c,a,A){const n=nba(a,A),p=path(c).map(d=>D[d].n);return`Situation: ${c.name} (${c.prog}) needs help with ${c.cat.toLowerCase()}. Urgency: ${URG[c.u]}.
+Tried so far: ${p.join(' → ')}. ${seen(c).filter(e=>e.t==='ref').length} handoffs.
+What went wrong: ${a.F.length?a.F.map(f=>f.h.toLowerCase()).join('; '):'nothing flagged'}.
+Next step: ${n.h}.
+
+Message to student: Hi ${c.name.split(' ')[0]}, I'm your case manager and I'll stay with you until this is sorted. You won't need to explain it again. Can we talk today?`}
+$('#bGo').addEventListener('click',async()=>{const A=S.cases.map(assess),a=A.find(x=>x.c.id===curCase);if(!a)return;const out=$('#bOut');out.hidden=false;out.textContent='Writing…';$('#bGo').disabled=true;
+ const s=await getSample();
+ if(s){try{const r=await s(`You are writing for a university student-support case manager. From this consented case record, write a warm-handoff brief in plain text with four short labelled lines (Situation, Tried so far, What went wrong, Next step), then a blank line and a 2-sentence message the case manager can send the student. No markdown. Record:\n${JSON.stringify(briefData(a.c,a),null,1)}`,{modelTier:'quick',onText:({text})=>{out.textContent=text}});briefTxt=r.text;out.textContent=briefTxt}catch(e){briefTxt=fallbackBrief(a.c,a,A);out.textContent=briefTxt}}
+ else{briefTxt=fallbackBrief(a.c,a,A);out.textContent=briefTxt}
+ $('#bGo').disabled=false;$('#bCopy').disabled=false});
+$('#bCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(briefTxt).then(()=>toast('Brief copied.'),()=>toast('Copy blocked here. Select the text instead.'))});
+
+/* ---------- global controls ---------- */
+let tt;function toast(m){if(!m)return;const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){const A=S.cases.map(assess),c=S.cases.find(x=>x.id===b.dataset.id);if(c)apply(b.dataset.act,c,A)}
+ const r=e.target.closest('#jt tr[data-id]');if(r&&!e.target.closest('a'))location.hash='#case-'+r.dataset.id.slice(2)});
+$('#heroOpen').addEventListener('click',e=>{location.hash='#case-'+e.target.dataset.id.slice(2)});
+$('#adv').addEventListener('click',()=>{undo.push(JSON.stringify(S));const before=new Map(S.cases.map(c=>[c.id,assess(c).lv]));S.day++;const v=autoVerify();save();const A=render();
+ const nf=A.filter(a=>a.lv==='failing'&&before.get(a.c.id)!=='failing').length,nr=A.filter(a=>a.lv==='resolved'&&before.get(a.c.id)!=='resolved').length;
+ toast(`New day. ECHO: ${nf} newly failing, ${nr} confirmed resolved${v?`, ${v} check-in${v>1?'s':''} sent`:''}.`)});
+$('#undo').addEventListener('click',()=>{const s=undo.pop();if(s){S=JSON.parse(s);save();render();toast('Undone.')}});
+$('#reset').addEventListener('click',()=>{undo.push(JSON.stringify(S));S=fresh();save();render();toast('Demo reset to day 0. Undo brings your changes back.')});
+$('#q').addEventListener('input',render);$('#fl').addEventListener('change',render);
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+$('#detTable').innerHTML=DETS.map(([,h,x])=>`<tr><td><b>${h}</b></td><td class="mut">${x}</td></tr>`).join('');
+let rt,lw=0;const ro=new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w===lw)return;lw=w;clearTimeout(rt);rt=setTimeout(render,120)});ro.observe(document.querySelector('main'));
+render();
+}
+</script>
+</body>
+</html>
