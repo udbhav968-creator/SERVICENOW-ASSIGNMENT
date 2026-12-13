@@ -87,3 +87,16 @@ def test_A7_tracking_token_accepted_in_a_header():
     assert client.get(f"/api/track/{made['case_id']}", headers=h).status_code == 200
     assert client.post(f"/api/track/{made['case_id']}/checkin", headers=h, json={"helped": True}).json()["stage"] == "Resolved"
     assert client.get(f"/api/track/{made['case_id']}", headers={"X-Track-Token": "nope"}).status_code == 404
+
+
+# A-8: the Python connector compared UTC timestamps with the server's local date
+def test_A8_connector_counts_days_on_the_university_calendar():
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    from nexus.servicenow import day_offset, to_utc_string
+    today = date(2026, 12, 13)
+    assert day_offset("2026-12-12 19:00:00", today, ZoneInfo("Asia/Kolkata")) == 0     # 00:30 IST on the 13th
+    assert day_offset("2026-12-12 19:00:00", today, ZoneInfo("UTC")) == -1
+    assert day_offset("2026-12-13 18:29:59", today, ZoneInfo("Asia/Kolkata")) == 0     # 23:59:59 IST
+    assert day_offset("2026-12-13 18:30:00", today, ZoneInfo("Asia/Kolkata")) == 1     # midnight IST
+    assert to_utc_string(today, 0, 30, 0, ZoneInfo("Asia/Kolkata")) == "2026-12-12 19:00:00"

@@ -10,6 +10,7 @@ import itertools
 import json
 import re
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -25,7 +26,8 @@ class FakeServiceNow:
         self.calls: list[tuple[str, str]] = []
 
     # ---- seeding ----
-    def seed(self, cases: list[Case], today: date) -> None:
+    def seed(self, cases: list[Case], today: date, tz: str = "Asia/Kolkata") -> None:
+        from .servicenow import to_utc_string     # stored like the real instance: UTC
         for c in cases:
             sid = self._sys_id()
             self.tables[CASE].append({
@@ -33,8 +35,8 @@ class FakeServiceNow:
                 "programme": c.prog, "category": c.cat, "primary_department": c.need, "priority": str(5 - c.u),
                 "consent_words": str(c.consent_words).lower(), "consent_counselling": str(c.consent_couns).lower(),
                 "echo_score": "", "echo_level": "", "active": "true", "assignment_group": "", "work_notes": ""})
-            for i, e in enumerate(c.ev):  # seconds offset preserves order within a day
-                ts = (today + timedelta(days=e.d)).strftime("%Y-%m-%d") + f" 09:{i // 60:02d}:{i % 60:02d}"
+            for i, e in enumerate(c.ev):  # 09:00 local; seconds offset preserves order within a day
+                ts = to_utc_string(today + timedelta(days=e.d), 9, i // 60, i % 60, ZoneInfo(tz))
                 self.tables[EVENT].append({
                     "sys_id": self._sys_id(), "case": {"link": "x", "value": sid}, "event_type": e.t,
                     "department": e.dep, "actor": e.by, "note": e.x, "occurred_at": ts})

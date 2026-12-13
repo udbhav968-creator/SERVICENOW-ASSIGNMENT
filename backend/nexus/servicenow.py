@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -33,6 +34,7 @@ class SNConfig:
     flag_table: str = "x_nexus_echo_flag"
     case_manager_group: str = ""            # sys_id of the group that receives failing cases
     page_size: int = 200
+    timezone: str = "Asia/Kolkata"           # the university's zone: ECHO counts days on its local calendar
 
     @classmethod
     def from_env(cls) -> "SNConfig":
@@ -40,7 +42,14 @@ class SNConfig:
         return cls(instance=e("SN_INSTANCE", "").rstrip("/"), username=e("SN_USER", ""), password=e("SN_PASSWORD", ""),
                    token=e("SN_TOKEN", ""), case_table=e("SN_CASE_TABLE", cls.case_table),
                    event_table=e("SN_EVENT_TABLE", cls.event_table), flag_table=e("SN_FLAG_TABLE", cls.flag_table),
-                   case_manager_group=e("SN_CASE_MANAGER_GROUP", ""))
+                   case_manager_group=e("SN_CASE_MANAGER_GROUP", ""), timezone=e("SN_TIMEZONE", cls.timezone))
+
+    @property
+    def tz(self) -> ZoneInfo:
+        return ZoneInfo(self.timezone)
+
+    def today(self) -> date:
+        return datetime.now(self.tz).date()
 
     @property
     def configured(self) -> bool:
@@ -104,11 +113,21 @@ def truthy(v: Any) -> bool:
 
 
 def parse_ts(s: str) -> datetime:
-    return datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S")
+    """Table API glide_date_time values (sysparm_display_value=false) are UTC."""
+    return datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
 
 
-def day_offset(ts: str, today: date) -> int:
-    return (parse_ts(ts).date() - today).days
+def day_offset(ts: str, today: date, tz: ZoneInfo | None = None) -> int:
+    """Whole local calendar days between `today` (in `tz`) and the event. An event at 00:30 IST is
+    19:00 UTC the day before: it must count on the IST date, as staff and students saw it."""
+    local = parse_ts(ts).astimezone(tz or timezone.utc)
+    return (local.date() - today).days
+
+
+def to_utc_string(local_day: date, hh: int, mm: int, ss: int, tz: ZoneInfo) -> str:
+    """Local wall time in `tz` -> the UTC string the Table API stores."""
+    dt = datetime(local_day.year, local_day.month, local_day.day, hh, mm, ss, tzinfo=tz)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
 def priority_to_urgency(priority: Any) -> int:
@@ -123,8 +142,8 @@ def urgency_to_priority(u: int) -> int:
     return 5 - u
 
 
-def case_from_sn(rec: dict, events: list[dict], today: date) -> Case:
-    ev = [Event(day_offset(val(e["occurred_at"]), today), val(e["event_type"]), val(e.get("department")),
+def case_from_sn(rec: dict, events: list[dict], today: date, tz: ZoneInfo | None = None) -> Case:
+    ev = [Event(day_offset(val(e["occurred_at"]), today, tz), val(e["event_type"]), val(e.get("department")),
                 val(e.get("actor")) or "sys", val(e.get("note"))) for e in events]
     case = Case(id=val(rec["number"]), name=val(rec.get("student_name")) or val(rec.get("student")) or "Unknown student",
                 prog=val(rec.get("programme")), cat=val(rec.get("category")), need=val(rec.get("primary_department")) or "adv",
@@ -157,7 +176,7 @@ def load_cases(client: ServiceNowClient, today: date) -> list[Loaded]:
         chunk = ids[i:i + 50]
         for e in client.list(cfg.event_table, f"caseIN{','.join(chunk)}^ORDERBYoccurred_at", EVENT_FIELDS):
             events.setdefault(val(e["case"]), []).append(e)
-    return [Loaded(val(c["sys_id"]), case_from_sn(c, events.get(val(c["sys_id"]), []), today),
+    return [Loaded(val(c["sys_id"]), case_from_sn(c, events.get(val(c["sys_id"]), []), today, cfg.tz),
                    val(c.get("echo_level")), val(c.get("echo_score"))) for c in cases]
 
 
@@ -176,10 +195,11 @@ class SyncResult:
         return self.__dict__.copy()
 
 
-def sync_flags(client: ServiceNowClient, today: date) -> SyncResult:
+def sync_flags(client: ServiceNowClient, today: date | None = None) -> SyncResult:
     """Run ECHO over ServiceNow's cases and write the findings back. Idempotent: running it twice
     in a row changes nothing the second time. Findings a human marked `false_positive` stay closed."""
     cfg, res = client.cfg, SyncResult()
+    today = today or cfg.today()
     loaded = load_cases(client, today)
     res.cases = len(loaded)
     existing: dict[tuple[str, str], dict] = {}
@@ -230,7 +250,6 @@ def sync_flags(client: ServiceNowClient, today: date) -> SyncResult:
 def seed_instance(client: ServiceNowClient, cases: list[Case], today: date) -> dict[str, int]:
     """Create the given cases and their events in ServiceNow. Meant for a fresh developer instance:
     it does not check for duplicates, so run it once."""
-    from datetime import timedelta
     cfg, n_events = client.cfg, 0
     for c in cases:
         rec = client.create(cfg.case_table, {
@@ -239,8 +258,8 @@ def seed_instance(client: ServiceNowClient, cases: list[Case], today: date) -> d
             "short_description": f"{c.cat} ({c.name})",
             "consent_words": str(c.consent_words).lower(), "consent_counselling": str(c.consent_couns).lower()})
         sid = val(rec["sys_id"])
-        for i, e in enumerate(c.ev):
-            ts = (today + timedelta(days=e.d)).strftime("%Y-%m-%d") + f" 09:{i // 60:02d}:{i % 60:02d}"
+        for i, e in enumerate(c.ev):   # 09:00 local, seconds keep the order within a day
+            ts = to_utc_string(today + timedelta(days=e.d), 9, i // 60, i % 60, cfg.tz)
             client.create(cfg.event_table, {"case": sid, "event_type": e.t, "department": e.dep, "actor": e.by,
                                             "note": e.x, "occurred_at": ts})
             n_events += 1

@@ -4,3 +4,4 @@ httpx>=0.27
 pydantic>=2.6
 anthropic>=0.40   # optional: only used when ANTHROPIC_API_KEY is set
 pytest>=8
+tzdata>=2024.1      # time-zone data for Windows, where Python ships none

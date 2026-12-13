@@ -9,11 +9,14 @@ const FIX = path.join(__dirname, '..', '..', 'backend', 'tests', 'fixtures');
 const expected = new Map(JSON.parse(fs.readFileSync(path.join(FIX, 'expected_day0.json'), 'utf8')).map((e) => [e.id, e]));
 
 // Minimal Jasmine: enough for the matchers the specs use.
+// Like ATF, specs only run when the script calls jasmine.getEnv().execute(): a spec that forgets it runs nothing.
 function jasmine(ctx) {
-    const results = [];
+    const results = [], queue = [];
     const deepEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ctx.describe = (name, fn) => fn();
-    ctx.it = (name, fn) => { try { fn(); results.push([name, null]); } catch (e) { results.push([name, e.message]); } };
+    ctx.it = (name, fn) => queue.push([name, fn]);
+    ctx.jasmine = { getEnv: () => ({ execute: () => queue.splice(0).forEach(([name, fn]) => {
+        try { fn(); results.push([name, null]); } catch (e) { results.push([name, e.message]); } }) }) };
     ctx.expect = (a) => ({
         toBe: (b) => { if (a !== b) throw new Error(`expected ${JSON.stringify(a)} to be ${JSON.stringify(b)}`); },
         toEqual: (b) => { if (!deepEq(a, b)) throw new Error(`expected ${JSON.stringify(a)} to equal ${JSON.stringify(b)}`); },

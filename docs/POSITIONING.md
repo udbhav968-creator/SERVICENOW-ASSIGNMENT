@@ -2,7 +2,7 @@
 
 ## Against what ServiceNow already has
 
-| | Case management (CSM / HRSD style) | SLAs | Process Mining (Process Optimization) | **NEXUS with ECHO** |
+| | Case management (CSM / HRSD style) | SLAs | Process Mining (called Process Optimization before the Vancouver release) | **NEXUS with ECHO** |
 |---|---|---|---|---|
 | Unit of attention | One ticket in one team | One timer on one record | The process, across all cases | **One student's whole journey across teams** |
 | When it acts | When someone works the ticket | When a timer breaches | Analysis after the fact | **Every day, while there is still time to help** |

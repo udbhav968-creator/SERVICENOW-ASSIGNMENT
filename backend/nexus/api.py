@@ -21,7 +21,7 @@ import os
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import date
+
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -383,6 +383,6 @@ def sn_sync(p: Principal = Depends(current_principal)):
     cfg = SNConfig.from_env()
     if not cfg.configured:
         raise HTTPException(503, "ServiceNow is not configured. Set SN_INSTANCE and SN_USER/SN_PASSWORD (or SN_TOKEN).")
-    res = sync_flags(ServiceNowClient(cfg), date.today()).to_dict()
+    res = sync_flags(ServiceNowClient(cfg)).to_dict()     # "today" in the university's time zone
     store.audit(p.name, p.role, "servicenow:sync", None, str(res)[:500])
     return res

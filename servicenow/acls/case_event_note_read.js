@@ -10,5 +10,6 @@ answer = (function () {
     if (gs.hasRole('x_nexus.case_manager')) { return true; }
     if (current.getValue('actor') !== 's') { return true; }
     if (current.getValue('event_type') === 'vyes' || current.getValue('event_type') === 'vno') { return true; }
-    return current.case.getRefRecord().getValue('consent_words') === '1';
+    // getValue() returns a string for booleans; accept both "1" and "true" rather than depend on which.
+    return /^(1|true)$/.test(String(current.case.getRefRecord().getValue('consent_words')));
 })();

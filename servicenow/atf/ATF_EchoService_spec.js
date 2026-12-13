@@ -64,3 +64,5 @@
         });
     });
 })(outputs, steps, params, stepResult, assertEqual);
+// ATF runs the suites only when this line is present, outside the function.
+jasmine.getEnv().execute();

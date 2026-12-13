@@ -8,5 +8,6 @@
 answer = (function () {
     if (gs.hasRole('x_nexus.case_manager') || gs.hasRole('x_nexus.counselling')) { return true; }
     if (current.getValue('department') !== 'cou') { return true; }
-    return current.case.getRefRecord().getValue('consent_counselling') === '1';
+    // getValue() returns a string for booleans; accept both "1" and "true" rather than depend on which.
+    return /^(1|true)$/.test(String(current.case.getRefRecord().getValue('consent_counselling')));
 })();

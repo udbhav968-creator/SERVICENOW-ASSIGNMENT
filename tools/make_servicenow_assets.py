@@ -50,6 +50,8 @@ atf_core = HEADER + f"""// ATF: Test step "Run Server Side Script" (Jasmine 3.1)
         }});
     }});
 }})(outputs, steps, params, stepResult, assertEqual);
+// ATF runs the suites only when this line is present, outside the function.
+jasmine.getEnv().execute();
 """
 
 ananya = next(c for c in state["cases"] if c["id"] == "C-1042")
@@ -118,6 +120,8 @@ atf_service = HEADER + f"""// ATF: Test step "Run Server Side Script" (Jasmine 3
         }});
     }});
 }})(outputs, steps, params, stepResult, assertEqual);
+// ATF runs the suites only when this line is present, outside the function.
+jasmine.getEnv().execute();
 """
 
 seed = HEADER + f"""// Scripts - Background, application scope x_nexus. Loads the 38 demo cases with dates relative to TODAY

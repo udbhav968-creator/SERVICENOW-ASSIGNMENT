@@ -7,7 +7,8 @@
  */
 (function executeRule(current, previous /*null when async*/) {
     var caseGr = current.case.getRefRecord();
-    if (caseGr.isValidRecord() && caseGr.getValue('active') === '1') {
+    // getValue() returns a string for booleans; accept both "1" and "true" rather than depend on which.
+    if (caseGr.isValidRecord() && /^(1|true)$/.test(String(caseGr.getValue('active')))) {
         new EchoService().reassess(caseGr);
     }
 })(current, previous);
