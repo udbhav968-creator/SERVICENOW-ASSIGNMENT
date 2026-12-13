@@ -4,7 +4,7 @@ This folder is the whole scoped application as code, for the official ServiceNow
 
 It replaces about 40 minutes of clicking in [`../RUNBOOK.md`](../RUNBOOK.md) with about 10 minutes of commands, and ends with a live check that prints PASS or FAIL for each item.
 
-> **Status, honestly.** The logic inside is the same code the rest of the repository tests (30+ Node tests, the Python engine, fuzzing). The scripts that `demo:group`, `demo:data` and `verify` run are tested against the glide mock (`servicenow/tests/sdk_app.test.js`). CI compiles this project with the real `now-sdk build`. What nobody has done yet is `npm run deploy` to a real instance: that is what the steps below do. If a step fails, the error message says what to change.
+> **Status, honestly.** The logic inside is the same code the rest of the repository tests (30+ Node tests, the Python engine, fuzzing). The scripts that `demo:group`, `demo:data` and `verify` run are tested against the glide mock (`servicenow/tests/sdk_app.test.js`). The real `now-sdk build` (SDK 4.15.0) has compiled this project successfully, on the author's PC and in CI. What nobody has done yet is `npm run deploy` to a real instance: that is what the steps below do. If a step fails, the error message says what to change.
 
 ## What you need
 
