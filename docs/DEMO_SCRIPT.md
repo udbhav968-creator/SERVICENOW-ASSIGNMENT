@@ -1,6 +1,6 @@
 # Demo script (about 5 minutes)
 
-Open `demo/index.html` on the **Command center**. Click **Reset demo** first. **Undo** reverts one step if you click the wrong thing.
+Open `demo/index.html` on the **Command center**. (Optional extra for technical judges: run the backend and open `http://localhost:8000` to show the same ideas on the real API: the case brief with each reason linked to its events, the queue and the insights.) Click **Reset demo** first. **Undo** reverts one step if you click the wrong thing.
 
 ## 1. The problem in one sentence (20 s)
 > "A student asks for help, gets referred, and never receives it. The referral system says it was completed. We built the layer that checks whether the student was actually helped."

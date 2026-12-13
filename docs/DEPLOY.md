@@ -27,7 +27,7 @@ On Pages the demo has no AI available, so intake uses the built-in rules and say
    ```
    Give judges only the `case_manager` token. Keep the admin token to yourself.
 4. **Apply**. The first build takes a few minutes. Render shows the URL, normally `https://nexus-echo-api.onrender.com` (if that name is taken, Render adds a suffix).
-5. Check it: open `<your URL>/health`. It should show `"auth":"tokens"`. Then open `<your URL>/docs`, click **Authorize**, paste the judges' token, and try `GET /api/summary`.
+5. Open `<your URL>/` to see the web console (it redirects to `/app/live.html`; paste a staff token in the page header to see staff views). Then check it: open `<your URL>/health`. It should show `"auth":"tokens"`. Then open `<your URL>/docs`, click **Authorize**, paste the judges' token, and try `GET /api/summary`.
 
 ### What the free plan means (say this if asked)
 
