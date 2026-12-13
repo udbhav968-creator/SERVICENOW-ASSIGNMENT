@@ -1,0 +1,321 @@
+{
+  "_comment": "Source of truth for the scoped application's data model. Create these in Studio (Create Application File > Table). Column names are written without a u_ prefix. If your instance adds one, change CASE_FIELDS / EVENT_FIELDS and the flag field names in backend/nexus/servicenow.py to match.",
+  "scope": "x_nexus",
+  "tables": [
+    {
+      "name": "x_nexus_support_case",
+      "label": "Support case",
+      "extends": "task",
+      "numbering": "prefix SUP, 7 digits",
+      "columns": [
+        {
+          "name": "student",
+          "label": "Student",
+          "type": "reference",
+          "reference": "sys_user"
+        },
+        {
+          "name": "student_name",
+          "label": "Student name",
+          "type": "string",
+          "max_length": 100,
+          "note": "denormalised so reports and the ECHO API do not need to dot-walk"
+        },
+        {
+          "name": "programme",
+          "label": "Programme and year",
+          "type": "string",
+          "max_length": 100
+        },
+        {
+          "name": "category",
+          "label": "Category",
+          "type": "string",
+          "max_length": 60,
+          "note": "set by the Understand step"
+        },
+        {
+          "name": "primary_department",
+          "label": "Primary department",
+          "type": "choice",
+          "choices": [
+            "adv",
+            "cou",
+            "fin",
+            "reg",
+            "dis",
+            "hou",
+            "int",
+            "car",
+            "dos"
+          ]
+        },
+        {
+          "name": "consent_words",
+          "label": "Student consents to departments reading their message",
+          "type": "boolean",
+          "default": "true"
+        },
+        {
+          "name": "consent_counselling",
+          "label": "Student consents to counselling sharing a note",
+          "type": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "ai_summary",
+          "label": "Structured summary",
+          "type": "string",
+          "max_length": 1000
+        },
+        {
+          "name": "echo_score",
+          "label": "ECHO score",
+          "type": "integer",
+          "read_only": true
+        },
+        {
+          "name": "echo_level",
+          "label": "ECHO level",
+          "type": "choice",
+          "choices": [
+            "ok",
+            "risk",
+            "failing",
+            "resolved"
+          ],
+          "read_only": true
+        }
+      ],
+      "notes": [
+        "priority (inherited from task) carries urgency: 1 Critical, 2 High, 3 Moderate, 4 Low. ECHO urgency = 5 - priority.",
+        "No Data Lookup rule is attached to this table, so priority is not recomputed from impact/urgency.",
+        "'active' (inherited) is false once the student has confirmed help; ECHO scans active cases only."
+      ]
+    },
+    {
+      "name": "x_nexus_case_event",
+      "label": "Case event",
+      "extends": null,
+      "columns": [
+        {
+          "name": "case",
+          "label": "Case",
+          "type": "reference",
+          "reference": "x_nexus_support_case",
+          "cascade": "delete"
+        },
+        {
+          "name": "event_type",
+          "label": "Event type",
+          "type": "choice",
+          "choices": [
+            {
+              "value": "sub",
+              "label": "Student asked for help"
+            },
+            {
+              "value": "ref",
+              "label": "Referred"
+            },
+            {
+              "value": "ack",
+              "label": "Acknowledged"
+            },
+            {
+              "value": "smsg",
+              "label": "Student message"
+            },
+            {
+              "value": "stf",
+              "label": "Staff outreach"
+            },
+            {
+              "value": "appt",
+              "label": "Appointment"
+            },
+            {
+              "value": "sup",
+              "label": "Support delivered"
+            },
+            {
+              "value": "done",
+              "label": "Referral marked complete"
+            },
+            {
+              "value": "vsent",
+              "label": "Check-in sent"
+            },
+            {
+              "value": "vyes",
+              "label": "Student confirmed help"
+            },
+            {
+              "value": "vno",
+              "label": "Student says not helped"
+            },
+            {
+              "value": "esc",
+              "label": "Owner assigned"
+            },
+            {
+              "value": "ctx",
+              "label": "Context shared"
+            }
+          ]
+        },
+        {
+          "name": "department",
+          "label": "Department",
+          "type": "choice",
+          "choices": [
+            "adv",
+            "cou",
+            "fin",
+            "reg",
+            "dis",
+            "hou",
+            "int",
+            "car",
+            "dos"
+          ]
+        },
+        {
+          "name": "actor",
+          "label": "Actor",
+          "type": "choice",
+          "choices": [
+            {
+              "value": "s",
+              "label": "Student"
+            },
+            {
+              "value": "f",
+              "label": "Staff"
+            },
+            {
+              "value": "sys",
+              "label": "System"
+            }
+          ]
+        },
+        {
+          "name": "note",
+          "label": "Note",
+          "type": "string",
+          "max_length": 4000
+        },
+        {
+          "name": "occurred_at",
+          "label": "Occurred at",
+          "type": "glide_date_time",
+          "mandatory": true,
+          "default": "javascript:gs.nowDateTime()"
+        }
+      ],
+      "indexes": [
+        [
+          "case",
+          "occurred_at"
+        ]
+      ],
+      "notes": [
+        "Append-only: no update/delete ACL for anyone except admin. The trail is the audit log of the support journey."
+      ]
+    },
+    {
+      "name": "x_nexus_echo_flag",
+      "label": "ECHO flag",
+      "extends": null,
+      "columns": [
+        {
+          "name": "case",
+          "label": "Case",
+          "type": "reference",
+          "reference": "x_nexus_support_case",
+          "cascade": "delete"
+        },
+        {
+          "name": "detector",
+          "label": "Detector",
+          "type": "choice",
+          "choices": [
+            "loop",
+            "chain",
+            "close",
+            "stall",
+            "silent",
+            "retell",
+            "vno",
+            "unver"
+          ]
+        },
+        {
+          "name": "state",
+          "label": "State",
+          "type": "choice",
+          "choices": [
+            "open",
+            "acknowledged",
+            "resolved",
+            "false_positive"
+          ],
+          "default": "open"
+        },
+        {
+          "name": "weight",
+          "label": "Weight",
+          "type": "integer"
+        },
+        {
+          "name": "headline",
+          "label": "Headline",
+          "type": "string",
+          "max_length": 120
+        },
+        {
+          "name": "detail",
+          "label": "Detail",
+          "type": "string",
+          "max_length": 500
+        }
+      ],
+      "indexes": [
+        [
+          "case",
+          "detector"
+        ]
+      ],
+      "unique": [
+        [
+          "case",
+          "detector"
+        ]
+      ],
+      "notes": [
+        "One row per (case, detector). Setting state = false_positive teaches ECHO to stop raising that detector for that case.",
+        "Read access: x_nexus.case_manager and x_nexus.admin only. Students never see flags."
+      ]
+    }
+  ],
+  "roles": [
+    "x_nexus.admin",
+    "x_nexus.case_manager",
+    "x_nexus.staff",
+    "x_nexus.counselling",
+    "x_nexus.student"
+  ],
+  "properties": [
+    {
+      "name": "x_nexus.case_manager_group",
+      "type": "string",
+      "description": "sys_id of the group that receives failing cases"
+    }
+  ],
+  "events": [
+    {
+      "name": "x_nexus.echo.failing",
+      "description": "A support case newly became 'failing'. parm1 = score, parm2 = top finding"
+    }
+  ]
+}
