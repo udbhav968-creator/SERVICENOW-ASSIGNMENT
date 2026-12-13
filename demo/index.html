@@ -197,6 +197,9 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .tl time{font-size:14px;color:var(--mut)}
 .tl p{margin:2px 0 0;color:var(--mut);font-size:15px}
 .tl .fut{opacity:.55}
+.rpbar{display:flex;gap:2px;margin:12px 0 6px}.rpbar i{flex:1;min-width:3px;height:16px;border-radius:3px;background:var(--line)}
+.rpbar i.risk{background:var(--lil)}.rpbar i.failing{background:var(--rose)}.rpbar i.resolved{background:var(--sky)}.rpbar i.cur{outline:2px solid var(--ink);outline-offset:1px}
+#rpSl{width:100%;accent-color:var(--rose)}.rpday{font-size:20px;font-weight:600;margin:10px 0 6px}
 .find{border-left:3px solid var(--rose);padding:6px 0 6px 12px;margin:10px 0}
 .find.l{border-color:var(--lil)}
 .find p{margin:2px 0 0;color:var(--mut);font-size:15px}
@@ -218,6 +221,16 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
     <h2>Journey map</h2>
     <div class="mapw" id="cMapW"><svg id="cMap" data-h="230" role="img" aria-label="Referral journey map"></svg></div>
     <p class="small mut">Arcs above are forward handoffs. Rose arcs below are loops back to a department the student already saw.</p>
+  </div>
+  <div class="card" style="margin-top:20px" id="rpCard">
+    <h2>Replay: when would ECHO have caught it?</h2>
+    <p class="small mut" id="rpSum"></p>
+    <div class="mapw"><svg id="rpMap" data-h="230" role="img" aria-label="Referral journey map as of the chosen day"></svg></div>
+    <div class="rpbar" id="rpBar" aria-hidden="true"></div>
+    <input type="range" id="rpSl" min="0" max="0" value="0" aria-label="Day of the journey">
+    <div class="rpday" id="rpDay" aria-live="polite"></div>
+    <div id="rpOut"></div>
+    <p><button id="rpPlay">Play</button> <span class="small mut">Grey: on track. Purple: at risk. Rose: failing.</span></p>
   </div>
   <div class="cgrid">
     <div class="card"><h2>Timeline</h2><ul class="tl" id="cTl"></ul></div>
@@ -590,7 +603,7 @@ function command(A){
  const days=res.map(a=>{const E=seen(a.c);return last(E,'vyes').d-E[0].d}).sort((a,b)=>a-b),med=days.length?days[Math.floor(days.length/2)]:0;
  $('#kpis').innerHTML=[[open.length,'open journeys'],[fail.length,'failing, need a human'],[risk.length,'at risk'],[med+' d','median time to confirmed help']].map(([v,l],i)=>`<div class="kpi"><b class="${i===1?'failing':i===2?'risk':''}">${v}</b><span>${l}</span></div>`).join('');
  const sysDone=A.filter(a=>seen(a.c).some(e=>e.t==='done'||e.t==='sup')).length,ver=res.length,N=A.length;
- $('#truth').innerHTML=[['Referral system: closed',sysDone,''],['ECHO: student confirmed',ver,'s']].map(([l,v,cl])=>`<div class="bar"><span>${l}</span><i class="${cl}" style="width:${v/N*100}%"></i><em>${v}</em></div>`).join('')+`<p class="small mut">${sysDone-ver} of ${N} cases look done in the old system but have no confirmation from the student.</p>`;
+ $('#truth').innerHTML=[['Referral system: closed',sysDone,''],['ECHO: student confirmed',ver,'s']].map(([l,v,cl])=>`<div class="bar"><span>${l}</span><i class="${cl}" style="width:${v/N*100}%"></i><em>${v}</em></div>`).join('')+`<p class="small mut">${sysDone-ver} of ${N} cases look done in the old system but have no confirmation from the student.</p>`+(()=>{const w=[...fail,...risk].map(a=>flaggedFor(a.c));return w.length?`<p class="small mut">Flagged journeys have been waiting ${w.reduce((x,y)=>x+y,0)} student-days in total; the longest ${Math.max(...w)} days. Open a case and press Play to see the day ECHO would have caught it.</p>`:''})();
  const cnt=DETS.map(([k,h])=>[h,A.filter(a=>a.F.some(f=>f.k===k)).length]),mx=Math.max(1,...cnt.map(x=>x[1]));
  $('#detbars').innerHTML=cnt.map(([h,v])=>`<div class="bar"><span>${h}</span><i class="r" style="width:${v/mx*100}%;opacity:${v?1:.25}"></i><em>${v}</em></div>`).join('');
  const fl=[...fail,...risk].sort((a,b)=>b.r-a.r).slice(0,8);
@@ -623,7 +636,38 @@ function caseView(A,id){
  $('#cCur').textContent=dn(cd);$('#cTrack').href='#track-'+id;
  const isC=cd==='cou';
  $('#cPass').innerHTML=[['Structured summary and urgency',true],['Departments seen and actions taken',true],["Student's own words",c.consent.words],['Counselling note',c.consent.couns||isC]].map(([l,ok])=>`<li><span>${l}</span><span class="${ok?'ok':'failing'}">${ok?'Shared':'Withheld · no consent'}</span></li>`).join('');
+ replayDemo(c);
 }
+
+function flaggedFor(c){let n=0;for(let d=S.day;d>=S.day-119;d--){const lv=asOf(d,()=>assess(c).lv);if(lv!=='failing'&&lv!=='risk')break;n++}return Math.max(0,n-1)}
+/* Replay: run the same engine as of each past day. S.day is moved for the call and always put back. */
+let rpTimer=null;
+const asOf=(day,fn)=>{const keep=S.day;S.day=day;try{return fn()}finally{S.day=keep}};
+let rpSig='';
+function replayDemo(c){
+ const sig=c.id+'|'+S.day+'|'+c.ev.length;if(sig===rpSig)return;rpSig=sig;   // same case, same day, same events: keep the replay where the viewer left it
+ clearInterval(rpTimer);rpTimer=null;$('#rpPlay').textContent='Play';
+ const E=seen(c),card=$('#rpCard');card.hidden=!E.length;if(!E.length)return;
+ const start=Math.max(E[0].d,S.day-119),fr=[];let prev=new Set();
+ for(let d=start;d<=S.day;d++){const a=asOf(d,()=>assess(c));const ks=new Set(a.F.map(f=>f.k));
+  fr.push({d,lv:a.lv,r:a.r,nw:a.F.filter(f=>!prev.has(f.k)),ev:E.filter(e=>e.d===d)});prev=ks}
+ const flagged=l=>l==='failing'||l==='risk';let since=-1;
+ for(let i=fr.length-1;i>=0&&flagged(fr[i].lv);i--)since=i;
+ $('#rpSum').textContent=since<0?(fr.at(-1).lv==='resolved'?'This journey is resolved: the student confirmed the help worked.':'ECHO is not flagging this journey today.')
+  :since===fr.length-1?'ECHO flags this journey today.':`ECHO would have flagged this journey on ${fmt(fr[since].d)}, ${S.day-fr[since].d} day(s) ago. Without ECHO it stays unseen until the student chases or someone happens to look.`;
+ const bar=$('#rpBar');bar.innerHTML=fr.map(f=>`<i class="${f.lv==='ok'?'':f.lv}"></i>`).join('');
+ const sl=$('#rpSl');sl.max=fr.length-1;sl.value=0;let i=0;
+ const show=k=>{i=k;sl.value=k;[...bar.children].forEach((x,n)=>x.classList.toggle('cur',n===k));const f=fr[k];
+  $('#rpDay').innerHTML=`${esc(fmt(f.d))}${f.d===S.day?' (today)':` (${S.day-f.d} days ago)`} ${chip({lv:f.lv,r:f.r})}`;
+  $('#rpOut').innerHTML=(k===since?'<div class="find"><b>This is the day ECHO would have raised this journey.</b></div>':'')
+   +f.nw.map(x=>`<div class="find l"><b>ECHO notices: ${esc(x.h)}</b></div>`).join('')
+   +(f.ev.length?'<ul class="tl">'+f.ev.map(e=>{const w=e.by==='s'&&!c.consent.words&&e.t!=='vyes'&&e.t!=='vno'?'Message withheld: student did not consent to sharing their words.':e.x;return`<li><time>${fmt(e.d)}</time><span class="dot"></span><div><b>${LBL[e.t]} ${esc(dn(e.dep))}</b><p>${esc(w)}</p></div></li>`}).join('')+'</ul>':'<p class="mut small">Nothing happened this day, and nobody acted.</p>');
+  asOf(f.d,()=>drawMap($('#rpMap'),c,f.lv))};
+ sl.oninput=()=>{clearInterval(rpTimer);rpTimer=null;$('#rpPlay').textContent='Play';show(+sl.value)};
+ $('#rpPlay').onclick=()=>{if(rpTimer){clearInterval(rpTimer);rpTimer=null;$('#rpPlay').textContent='Play';return}
+  if(i>=fr.length-1)show(0);$('#rpPlay').textContent='Pause';
+  rpTimer=setInterval(()=>{if(i>=fr.length-1){clearInterval(rpTimer);rpTimer=null;$('#rpPlay').textContent='Play again';return}show(i+1);if(i===since){clearInterval(rpTimer);rpTimer=null;$('#rpPlay').textContent='Continue'}},900)};
+ show(since>=0?Math.max(0,since-1):0)}
 
 const CM={n:3,cap:8};
 function capLine(A){const owned=A.filter(a=>a.st!=='resolved'&&cur(a.c)==='dos').length,total=CM.n*CM.cap,free=Math.max(0,total-owned),fl=A.filter(a=>a.lv==='failing'&&cur(a.c)!=='dos').length;

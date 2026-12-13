@@ -25,6 +25,7 @@ import os
 import re
 from typing import Any
 
+from .replay import days_flagged
 from .echo import current_department, journey_path, seen
 from .intake import _fence, _extract_json, redact
 from .model import DEPARTMENTS as D, URGENCY_LABEL, Assessment, Case, Event, dept_name
@@ -205,7 +206,7 @@ def brief(case: Case, a: Assessment, nba: dict, day: int, client: Any = None) ->
 
 # ---------------- cohort insights (always deterministic) ----------------
 
-def insights(assessments: list[Assessment], day: int) -> dict[str, Any]:
+def insights(assessments: list[Assessment], day: int, suppressed_for: Any = None) -> dict[str, Any]:
     """Where is the system failing students? Counts and patterns across all journeys. No model involved."""
     flagged = [a for a in assessments if a.level in ("failing", "risk")]
     handoffs: dict[str, int] = {}
@@ -221,6 +222,14 @@ def insights(assessments: list[Assessment], day: int) -> dict[str, Any]:
                 handoffs[key] = handoffs.get(key, 0) + 1
         for k in a.kinds():
             by_detector[k] = by_detector.get(k, 0) + 1
+    # How long has each flagged journey been flagged, without a break? (Replayed with the same engine.)
+    sup = suppressed_for or (lambda _id: frozenset())
+    waits = sorted(((days_flagged(a.case, day, sup(a.case.id)) or 0, a.case.id) for a in flagged), reverse=True)
+    days = [w for w, _ in waits]
+    median = (days[len(days) // 2] if len(days) % 2 else (days[len(days) // 2 - 1] + days[len(days) // 2]) / 2) if days else 0
+    waiting = {"journeys": len(days), "total_days": sum(days), "median_days": median,
+               "longest_days": days[0] if days else 0, "longest_case": waits[0][1] if waits else None,
+               "note": "Days each flagged journey has been flagged without a break, from replaying ECHO over the recorded events."}
     top = lambda m, n=5: sorted(m.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
     hot = top({dept_name(k): v for k, v in by_dept.items()}, 3)
     path_hot = top(handoffs, 3)
@@ -229,7 +238,9 @@ def insights(assessments: list[Assessment], day: int) -> dict[str, Any]:
         parts.append(f"Most flagged journeys are currently with {hot[0][0]} ({hot[0][1]}).")
     if path_hot:
         parts.append(f"The most common handoff in flagged journeys is {path_hot[0][0]} ({path_hot[0][1]}).")
-    return {"day": day, "flagged": len(flagged), "journeys": len(assessments),
+    if days:
+        parts.append(f"ECHO would have raised these {len(days)} journeys a median of {median:g} day(s) ago; together they have waited {sum(days)} student-days.")
+    return {"day": day, "flagged": len(flagged), "journeys": len(assessments), "waiting": waiting,
             "flagged_by_current_department": [{"department": k, "count": v} for k, v in hot],
             "common_handoffs": [{"handoff": k, "count": v} for k, v in path_hot],
             "findings_by_detector": [{"detector": k, "count": v} for k, v in top(by_detector, 10)],

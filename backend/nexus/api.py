@@ -35,6 +35,7 @@ from .ai import brief as ai_brief, insights as ai_insights
 from .echo import assess, current_department, journey_path, seen, status
 from .intake import understand
 from .model import DEPARTMENTS as D, DETECTORS, Case, Event, dept_name
+from .replay import replay as replay_case
 from .orchestrate import apply_action, case_manager_queue, department_load, next_best_action
 from .servicenow import ServiceNowClient, SNConfig, sync_flags
 from .simulate import auto_verify
@@ -151,11 +152,22 @@ def case_brief(case_id: str, p: Principal = Depends(current_principal)):
     return out
 
 
+@app.get("/api/cases/{case_id}/replay")
+def case_replay(case_id: str, p: Principal = Depends(current_principal)):
+    """What ECHO would have said on each day of this journey, with the events of that day (visible text only)."""
+    c = _case_or_404(p, case_id)
+    out = replay_case(c, store.day, store.suppressed_for(c.id))
+    out["events"] = [{"i": i, "d": e.d, "t": e.t, "dep": dept_name(e.dep), "by": e.by, "x": _visible_text(p, c, e)}
+                     for i, e in enumerate(seen(c, store.day))]
+    store.audit(p.name, p.role, "replay", c.id, "")
+    return out
+
+
 @app.get("/api/insights")
 def insights(p: Principal = Depends(current_principal)):
     """Where the system is failing students: hotspot departments, common handoffs, findings by type."""
     require(p, "case_manager")
-    return ai_insights(_assessments(), store.day)
+    return ai_insights(_assessments(), store.day, store.suppressed_for)
 
 
 class ActionBody(BaseModel):
@@ -338,8 +350,21 @@ def _track_view(c: Case):
     else:
         stage, owner = f"With {dept_name(cur)}", dept_name(cur)
     nxt = next((e for e in sorted(c.ev, key=lambda e: e.d) if e.d > store.day and e.t == "appt"), None)
-    return {"case_id": c.id, "stage": stage, "with": owner, "days_open": store.day - c.ev[0].d,
-            "departments_seen": [dept_name(d) for d in dict.fromkeys(journey_path(c, store.day))],
+    path = list(dict.fromkeys(journey_path(c, store.day)))
+    opened = store.day - c.ev[0].d if c.ev else 0
+    days_txt = "today" if opened <= 0 else "yesterday" if opened == 1 else f"{opened} days ago"
+    if st == "resolved":
+        headline = "Good news: you told us you were helped. Thank you for letting us know."
+    elif st == "verifying":
+        headline = f"{owner} has given you help. We would like to know if it worked."
+    else:
+        headline = f"Your request is with {owner}. You first contacted us {days_txt}, and we are keeping track of it."
+    # Progress for the student: where they have been, and where they are now. No scores, no flags.
+    steps = [{"label": dept_name(d), "state": "now" if d == cur and st != "resolved" else "reached"} for d in path]
+    return {"case_id": c.id, "stage": stage, "with": owner, "days_open": opened,
+            "headline": headline, "steps": steps,
+            "help_now": "If you feel unsafe or in crisis right now, call 112. Tele-MANAS (India): 14416, free, 24 hours.",
+            "departments_seen": [dept_name(d) for d in path],
             "next_step": (f"Appointment in {nxt.d - store.day} day(s): {nxt.x}" if nxt else
                           "You will hear from them soon. If nobody has contacted you, tell us below."),
             "can_check_in": st != "resolved"}

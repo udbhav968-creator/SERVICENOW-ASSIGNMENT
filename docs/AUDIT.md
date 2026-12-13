@@ -11,7 +11,7 @@ That last point matters. This is a self-audit, not an independent review. To com
 | Findings | **18**: 6 privacy and security issues (A-1, A-3 to A-7), 7 correctness bugs (A-2, A-8 to A-10, A-14, A-16, A-17), 5 quality issues (A-11 to A-13, A-15, A-18). IDs match the regression test names and the audit commit messages. A-14 to A-16 came from a second pass on the install path; A-17 and A-18 from a third pass over the code added afterwards (AI brief, insights, web console) |
 | Fixed | All 18; all but A-4 with a regression test or an automated check in CI |
 | Still unverified | Behaviour on a live ServiceNow instance; ECHO's accuracy on real students. See [What is still unverified](#what-is-still-unverified) |
-| Test state at audit end | 125 Python tests (97% line coverage, which now includes the AI brief), 36 Node tests, differential fuzzing of the three engines on every build (3,000 journeys, including empty and odd ones), the live console's end-to-end test with an axe-core WCAG 2.1 A/AA scan, lint clean, and no known dependency vulnerabilities (pip-audit re-run on the locked requirements) |
+| Test state at audit end | 136 Python tests (97% line coverage, which now includes the AI brief and replay), 36 Node tests, differential fuzzing of the three engines on every build (3,000 journeys, including empty and odd ones), the live console's end-to-end test with an axe-core WCAG 2.1 A/AA scan, lint clean, and no known dependency vulnerabilities (pip-audit re-run on the locked requirements) |
 
 ## Method
 

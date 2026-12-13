@@ -21,6 +21,12 @@ Point at the loop arc, then at **What ECHO found**: circular referral, no progre
 Show the **Context passport**: counselling note withheld, no consent.
 > "The next department starts informed. The student decides what is shared."
 
+## 3b. Replay: the day ECHO would have caught it (30 s)
+Scroll to **Replay** on the same page and press **Play**. The journey map redraws day by day and stops on the first day the journey was flagged.
+> "This is the day a human could have stepped in. In this demo data it is 8 days before anyone would have looked. The 9 flagged journeys have waited 36 student-days between them. That number is replayed from the recorded events, not estimated."
+
+Hands-free backup: in the live console (`/app/live.html`) press **Guided tour (3 min)**. It walks the whole story in ten steps and only appears in open demo mode.
+
 ## 4. Fix it (45 s)
 Click **Do it now** on *Stop the loop*. Risk drops from 100 to 0.
 > "One owner, one joint meeting. Now watch the Verify layer."

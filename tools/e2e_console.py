@@ -49,6 +49,18 @@ def main() -> int:
             expect(pg.locator("#status")).to_contain_text("Open demo mode")
             expect(pg.locator("#tiles")).to_contain_text("Failing")
             expect(pg.locator("#insight")).not_to_have_text("Connect to see insights.")
+            # the offline demo page and the API run separate engines: their replay numbers must agree
+            import json
+            waiting = json.load(urllib.request.urlopen(base + "/api/insights"))["waiting"]
+            dp = b.new_page(viewport={"width": 1280, "height": 900})
+            dp.goto(base + "/app/index.html#command")
+            expect(dp.locator("#truth")).to_contain_text(f"{waiting['total_days']} student-days in total; the longest {waiting['longest_days']} days")
+            dp.goto(base + "/app/index.html#case-1042")
+            flagged_for = json.load(urllib.request.urlopen(base + "/api/cases/C-1042/replay"))["flagged_for_days"]
+            expect(dp.locator("#rpSum")).to_contain_text(f"{flagged_for} day(s) ago")
+            dp.click("#rpPlay")
+            expect(dp.locator("#rpOut")).to_contain_text("This is the day ECHO would have raised this journey.", timeout=20000)
+            dp.close()
             # cases, brief, evidence
             pg.click("nav.tabs button[data-tab=cases]")
             expect(pg.locator("#list .item").first).to_be_visible()
@@ -61,6 +73,14 @@ def main() -> int:
             expect(pg.locator("#brief")).to_contain_text("Draft message to the student")
             pg.locator("#brief a").first.click()
             expect(pg.locator("#tl li.hit")).to_have_count(1)
+            # replay: the bar, the day ECHO would have raised it, and Play
+            pg.click("#rgo")
+            expect(pg.locator("#replay")).to_contain_text("ECHO would have flagged this journey on day")
+            pg.locator("#replay input[type=range]").fill("0")
+            expect(pg.locator("#replay .frame")).to_contain_text("Day -16")
+            expect(pg.locator("#replay .strip .cell.failing").first).to_be_visible()
+            pg.click("#replay button:has-text('Play')")
+            expect(pg.locator("#replay")).to_contain_text("This is the day ECHO would have raised this journey.", timeout=20000)
             # action
             pg.click(".nba button")
             expect(pg.locator("#status")).to_contain_text(re.compile("Case manager assigned|Escalated|Welfare|Check-in|Context"))
@@ -68,6 +88,7 @@ def main() -> int:
             pg.click("nav.tabs button[data-tab=dash]")
             pg.click("#adv")
             expect(pg.locator("#advout")).to_contain_text("Day 1")
+            expect(pg.locator("#tiles")).to_contain_text("Student-days flagged")
             # student intake with hostile text in the name and message
             evil = "<img src=x onerror=window.__pwn=1>"
             pg.click("nav.tabs button[data-tab=intake]")
@@ -83,6 +104,9 @@ def main() -> int:
             pg.click("nav.tabs button[data-tab=track]")
             pg.click("#tgo")
             expect(pg.locator("#tout")).to_contain_text("Did you get the help you needed?")
+            expect(pg.locator("#tout")).to_contain_text("you are here")
+            expect(pg.locator("#tout")).to_contain_text("14416")
+            assert "score" not in pg.inner_text("#tout").lower()
             pg.click("#tout button.bad")
             expect(pg.locator("#status")).to_contain_text("case manager will see this")
             # a wrong token must not reveal anything
@@ -99,6 +123,18 @@ def main() -> int:
             expect(pg.locator("#detail")).to_contain_text("Failing")
             assert pg.evaluate("window.__pwn") is None, "script ran from student-supplied text"
             assert pg.locator("#detail img, #list img").count() == 0, "student text was rendered as HTML"
+            # guided tour: walk all ten steps; each must load and spotlight something
+            pg.click("nav.tabs button[data-tab=dash]")
+            pg.click("#tourbtn")
+            for n in range(1, 11):
+                expect(pg.locator("#tour")).to_contain_text(f"{n} of 10")
+                expect(pg.locator("#tourtxt")).not_to_have_text("Loading…")
+                expect(pg.locator(".spot")).to_have_count(1)
+                assert "could not load" not in pg.inner_text("#tourtxt")
+                if n < 10:
+                    pg.click("#tnext")
+            pg.click("#tour button:has-text('Finish')")
+            expect(pg.locator("#tour")).to_be_hidden()
             # accessibility: WCAG 2.x A/AA, every tab, light and dark (needs axe-core; CI sets NEXUS_AXE_JS)
             axe_path = os.environ.get("NEXUS_AXE_JS")
             if axe_path:
@@ -113,11 +149,23 @@ def main() -> int:
                     ap.click("#list .item")
                     ap.click("#bgo")
                     expect(ap.locator("#brief")).to_contain_text("Built from rules")
+                    ap.click("#rgo")
+                    expect(ap.locator("#replay")).to_contain_text("ECHO would have flagged")
+                    ap.locator("#replay input[type=range]").fill("8")
                     for tabname in ("dash", "cases", "intake", "track"):
                         ap.click(f"nav.tabs button[data-tab={tabname}]")
                         ap.evaluate(axe)
                         res = ap.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})")
                         bad += [f"{scheme}/{tabname}: {v['id']} {[n['target'] for n in v['nodes']][:3]}" for v in res["violations"]]
+                    ap.click("#tourbtn")                       # with the tour panel and a spotlight on screen
+                    expect(ap.locator("#tour")).to_contain_text("1 of 10")
+                    for n in range(1, 10):
+                        expect(ap.locator("#tourtxt")).not_to_have_text("Loading…")
+                        if n in (1, 6, 9):
+                            ap.evaluate(axe)
+                            res = ap.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})")
+                            bad += [f"{scheme}/tour{n}: {v['id']} {[x['target'] for x in v['nodes']][:3]}" for v in res["violations"]]
+                        ap.click("#tnext")
                     ap.close()
                 assert not bad, bad
             else:

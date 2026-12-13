@@ -80,6 +80,10 @@ A fixed priority order, so the recommendation is predictable and auditable:
 
 Support being *recorded* is not the same as the student being *helped*. One day after support is recorded, the student is asked. A "yes" closes the case. A "no" raises the strongest flag. Silence raises `unver` after four days. This is what turns "ticket closed" into "outcome confirmed".
 
+## Replay: how long has a student been waiting?
+
+`replay.py` runs the same `assess` once for every past day of a journey, so a replay frame is by construction what ECHO would have said that day (a test compares every frame of every demo case with a direct `assess` call). A journey's "flagged for N days" is the length of the unbroken run of failing or at-risk days that ends today. If a journey was flagged, recovered and flagged again, only the latest run counts, so the figure never overstates a wait. `/api/insights` adds the total and the longest wait, and `/api/cases/{id}/replay` gives staff the frames with the events of each day, under the same scope and consent rules as the case itself (and it is audit-logged). The offline demo page does the same by moving its own clock back for each call and restoring it; the end-to-end test checks that the page and the API print the same numbers.
+
 ## The API as a real service
 
 | Concern | How |

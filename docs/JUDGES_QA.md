@@ -9,6 +9,9 @@ No, and they complement each other. Process Mining analyses the process across a
 **Isn't "referral loop" detection just a report?**
 A report needs someone to look at it. Loops are one of ten detectors, each with a weight, an explanation and a next best action. The system hands the case to a named human with a deadline, then keeps watching until the *student* confirms. The proactive part is the point.
 
+**How much earlier does ECHO catch a failing journey?**
+We do not claim a figure for real students, because we have not measured any. What the system can show is, for each journey in the data it holds, the first day ECHO would have flagged it and how long it has been flagged since: the **Replay** on any case, and "student-days flagged" on the dashboard. In the synthetic demo data that is 9 flagged journeys waiting 36 student-days. Those numbers are replayed from recorded events with the same engine, so they are exact for the data, but the data is invented.
+
 **How do you avoid false alarms? How do you know it works?**
 We measured it. On a labelled benchmark of 960 journeys from 16 scenario types (`docs/EVALUATION.md`), every alert was a real failure and 99% of failures reached the watchlist. The benchmark includes fine journeys designed to fool it, such as approval round trips and "thanks, sorted" students. It also shows the weak spot honestly: the loop detector is 63% precise, because approval round trips look like loops. Those only reach the watchlist, never an alert.
 

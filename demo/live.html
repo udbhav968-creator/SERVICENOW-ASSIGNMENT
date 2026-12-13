@@ -35,6 +35,17 @@ main{padding:18px 20px 60px;max-width:1200px;margin:0 auto}
 .banner.ok{background:var(--okbg);color:var(--ok)}.banner.bad{background:var(--badbg);color:var(--bad)}
 label.cb{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
 @media(prefers-color-scheme:dark){button{color:#0b1020}button.sec{color:var(--brand)}button.bad{color:var(--bad)}}
+.strip{display:flex;gap:2px;margin:10px 0}.strip .cell{flex:1;min-width:3px;height:16px;border-radius:3px;background:var(--line)}
+.strip .cell.risk{background:var(--warn)}.strip .cell.failing{background:var(--bad)}.strip .cell.resolved{background:var(--ok)}.strip .cell.cur{outline:2px solid var(--ink);outline-offset:1px}
+.frame{min-height:96px}.frame .big{font-size:20px;font-weight:700}
+input[type=range]{width:100%}
+.steps{list-style:none;margin:12px 0;padding:0}.steps li{padding:10px 14px;border-left:4px solid var(--line);margin-left:8px;background:var(--bg);margin-bottom:6px;border-radius:0 10px 10px 0}
+.steps li.now{border-color:var(--brand);background:var(--soft);font-weight:700}.steps li.reached{border-color:var(--ok)}
+.spot{outline:3px solid var(--brand);outline-offset:3px;border-radius:12px}
+#tour{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:3px solid var(--brand);padding:12px 20px;z-index:10;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+#tour .row{max-width:1200px;margin:0 auto}#tour .txt{flex:1;min-width:260px}
+body.touring main{padding-bottom:190px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -43,7 +54,7 @@ label.cb{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
   <h1>NEXUS with ECHO <small>live console</small></h1>
   <label class="small mut">API <input id="api" type="text" size="26" placeholder="same server" aria-label="API address"></label>
   <label class="small mut">Staff token <input id="tok" type="password" size="16" placeholder="not needed in open demo" autocomplete="off" aria-label="Staff token"></label>
-  <button id="connect">Connect</button>
+  <button id="connect">Connect</button><button id="tourbtn" class="sec" hidden>Guided tour (3 min)</button>
 </header>
 <nav class="tabs" aria-label="Sections">
   <button data-tab="dash" class="on" aria-current="page">Dashboard</button><button data-tab="cases">Cases</button>
@@ -91,6 +102,7 @@ label.cb{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
     <div id="tout"></div>
   </section>
 </main>
+<aside id="tour" aria-label="Guided tour" hidden></aside>
 
 <script>
 "use strict";
@@ -134,6 +146,7 @@ async function connect() {
   state.ok = true;
   banner(hz.auth === "open-demo" ? "Open demo mode: everyone acts as admin. Local use only." : hz.auth === "locked" ? "The API is locked: no staff tokens are configured on the server." : "Connected. Day " + hz.day + ".", hz.auth === "locked" ? "bad" : "ok");
   $("#adminbox").hidden = false;
+  $("#tourbtn").hidden = hz.auth !== "open-demo";
   await refresh();
 }
 async function refresh() {
@@ -150,6 +163,7 @@ async function dash() {
   try {
     const i = await call("/api/insights");
     $("#insight").textContent = i.narrative;
+    if (i.waiting && i.waiting.journeys) { t.append(h("div", { class: "tile" }, h("b", {}, i.waiting.total_days), h("span", {}, "Student-days flagged, still waiting")), h("div", { class: "tile" }, h("b", {}, i.waiting.longest_days), h("span", {}, "Longest wait so far (days)"))); }
     const hand = clear($("#hand"));
     i.common_handoffs.forEach((x) => hand.append(h("div", { class: "small" }, x.handoff + ": ", h("b", {}, x.count))));
     const q = await call("/api/queue");
@@ -195,8 +209,10 @@ async function openCase(id) {
     n.key ? h("div", { style: "margin-top:8px" }, h("button", { onclick: safe(() => act(id, n.key)) }, "Do it now")) : null));
   d.append(h("div", { class: "row" },
     [["ctx", "Share context"], ["ver", "Send check-in"], ["reach", "Reach out"], ["esc", "Escalate"], ["own", "Assign owner"]].map(([k, l]) => h("button", { class: "sec", onclick: safe(() => act(id, k)) }, l)),
-    h("button", { id: "bgo", onclick: safe(() => brief(id)) }, "Explain this case")));
-  d.append(h("div", { id: "brief" }));
+    h("button", { id: "bgo", onclick: safe(() => brief(id)) }, "Explain this case"),
+    h("button", { id: "rgo", class: "sec", onclick: safe(() => replay(id)) }, "Replay this journey")));
+  d.append(h("div", { id: "brief" }), h("div", { id: "replay" }));
+  stopReplay();
   d.append(h("h3", { class: "small mut" }, "Timeline"));
   const tl = h("ul", { class: "tl", id: "tl" });
   c.timeline.forEach((e, i) => tl.append(h("li", { id: "ev" + i }, h("span", { class: "n" }, "#" + i), "day " + e.d + " · " + e.t + " · " + e.dep + " · " + e.by + (e.x ? " · " + e.x : ""))));
@@ -218,6 +234,45 @@ async function brief(id) {
   card.append(h("h3", { class: "small mut" }, "Draft message to the student"), h("div", { class: "msg" }, b.draft_message),
     h("div", { style: "margin-top:6px" }, h("button", { class: "sec", onclick: () => { navigator.clipboard?.writeText(b.draft_message).then(() => banner("Copied.", "ok"), () => banner("Copy was blocked. Select the text instead.", "bad")); } }, "Copy message")));
   box.append(card);
+}
+
+/* ---------- replay: what ECHO would have said, day by day ---------- */
+let replayTimer = null;
+const stopReplay = () => { if (replayTimer) { clearInterval(replayTimer); replayTimer = null; } };
+async function replay(id) {
+  stopReplay();
+  const r = await call("/api/cases/" + encodeURIComponent(id) + "/replay");
+  const box = clear($("#replay"));
+  const card = h("div", { class: "card", style: "margin-top:12px" }, h("h2", { style: "margin:0 0 6px" }, "Replay"), h("p", { class: "small" }, r.summary));
+  box.append(card);
+  if (!r.frames.length) return;
+  const flagged = (lv) => lv === "failing" || lv === "risk";
+  const firstIdx = r.frames.findIndex((f) => f.day === r.first_flag_day);
+  const cells = r.frames.map((f) => h("span", { class: "cell " + f.level, title: "Day " + f.day + ": " + (LABEL[f.level] || f.level) + ", score " + f.score }));
+  const slider = h("input", { type: "range", min: 0, max: r.frames.length - 1, value: 0, "aria-label": "Day of the journey" });
+  const out = h("div", { class: "frame", "aria-live": "polite" });
+  const play = h("button", { class: "sec" }, "Play");
+  let i = 0;
+  const show = (k) => {
+    i = k; slider.value = k;
+    cells.forEach((c, n) => c.classList.toggle("cur", n === k));
+    const f = r.frames[k];
+    clear(out).append(
+      h("div", { class: "row" }, h("span", { class: "big" }, "Day " + f.day + (f.days_ago ? " (" + f.days_ago + " days ago)" : " (today)")), chip(f.level), h("span", { class: "small mut" }, "score " + f.score)),
+      ...(k === firstIdx && firstIdx >= 0 ? [h("div", { class: "banner bad", style: "margin-top:8px" }, "This is the day ECHO would have raised this journey.")] : []),
+      ...f.new_findings.map((n) => h("div", { class: "find" }, h("b", {}, "ECHO notices: "), n.headline)),
+      f.events.length ? h("ul", { class: "tl" }, f.events.map((n) => { const e = r.events[n]; return h("li", {}, h("span", { class: "n" }, "#" + e.i), e.t + " · " + e.dep + " · " + e.by + (e.x ? " · " + e.x : "")); }))
+        : h("p", { class: "small mut" }, "Nothing happened on this day, and nobody acted."));
+  };
+  slider.oninput = () => { stopReplay(); play.textContent = "Play"; show(Number(slider.value)); };
+  play.onclick = () => {
+    if (replayTimer) { stopReplay(); play.textContent = "Play"; return; }
+    if (i >= r.frames.length - 1) show(0);
+    play.textContent = "Pause";
+    replayTimer = setInterval(() => { if (i >= r.frames.length - 1) { stopReplay(); play.textContent = "Play again"; return; } show(i + 1); if (i === firstIdx) { stopReplay(); play.textContent = "Continue"; } }, 900);
+  };
+  card.append(h("div", { class: "strip", "aria-hidden": "true" }, cells), slider, h("div", { class: "row", style: "margin:8px 0" }, play, h("span", { class: "small mut" }, "Grey: on track. Amber: at risk. Red: failing.")), out);
+  show(0);
 }
 
 /* ---------- intake & tracker (open to students) ---------- */
@@ -244,13 +299,61 @@ async function track() {
   const id = $("#tid").value.trim(), tk = $("#ttok").value.trim();
   const v = await call("/api/track/" + encodeURIComponent(id), { noAuth: true, track: tk });
   const o = clear($("#tout"));
-  const card = h("div", { class: "card" }, h("h2", {}, v.stage), h("p", {}, h("b", {}, "With: "), v.with, h("br"), h("b", {}, "Open for: "), v.days_open + " day(s)", h("br"), h("b", {}, "Departments so far: "), v.departments_seen.join(", ")), h("p", {}, v.next_step));
+  const card = h("div", { class: "card" }, h("h2", {}, v.headline), h("div", { class: "small mut" }, "Status: " + v.stage),
+    h("ol", { class: "steps", "aria-label": "Where your request has been" }, v.steps.map((x) => h("li", { class: x.state }, x.label, h("span", { class: "small mut" }, x.state === "now" ? "  (you are here)" : "  (reached)")))),
+    h("p", {}, v.next_step), h("p", { class: "small mut" }, "Open for " + v.days_open + " day(s)."));
   if (v.can_check_in) card.append(h("div", { class: "row" }, h("b", {}, "Did you get the help you needed?"),
     h("button", { onclick: safe(() => checkin(id, tk, true)) }, "Yes"), h("button", { class: "bad", onclick: safe(() => checkin(id, tk, false)) }, "No, I still need help")));
+  card.append(h("div", { class: "banner" }, v.help_now));
   o.append(card);
 }
 async function checkin(id, tk, helped) { await call("/api/track/" + encodeURIComponent(id) + "/checkin", { method: "POST", noAuth: true, track: tk, body: { helped } }); banner(helped ? "Thank you. We recorded that you were helped." : "Thank you. A case manager will see this straight away.", "ok"); await track(); try { await refresh(); } catch {} }
 $("#tgo").onclick = safe(track);
+
+/* ---------- guided tour (demo mode only: it opens demo cases and issues a demo tracking token) ---------- */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = fn(); if (v) return v; await sleep(80); } return null; };
+const tour = {
+  n: 0,
+  steps: [
+    { title: "1. The ticket system says closed. Was anyone helped?", sel: "#tiles", run: async () => { tab("dash"); },
+      text: "These tiles come from the case trail. Compare \"Closed in ticket system\" with \"Confirmed by student\": a ticket can be closed while the student never got help. ECHO measures the second one." },
+    { title: "2. How long have students been waiting?", sel: "#insight", run: async () => { tab("dash"); },
+      text: "ECHO replays every journey and counts the days each flagged student has been waiting. This is computed from the recorded events of the demo data, not an estimate." },
+    { title: "3. Who should a case manager take now?", sel: "#queue", run: async () => { tab("dash"); },
+      text: "Case managers have limited capacity. The queue says who to take now, what overflows to other staff, and what can wait." },
+    { title: "4. Open a failing journey and see why", sel: "#detail", run: async () => { tab("cases"); await openCase("C-1042"); },
+      text: "Ananya was sent between offices in a circle. ECHO lists each reason in plain words and asks staff \"Is this right?\". A false alarm is recorded and not raised again for that case." },
+    { title: "5. Explain it, with proof", sel: "#brief", run: async () => { tab("cases"); await openCase("C-1042"); await brief("C-1042"); },
+      text: "The brief is built from numbered facts. Click an evidence number to jump to the exact event. Counselling notes and words the student did not share are never shown or sent to an AI." },
+    { title: "6. Replay: the day ECHO would have caught it", sel: "#replay", run: async () => { tab("cases"); await openCase("C-1042"); await replay("C-1042"); const s = $("#replay input[type=range]"); const first = $("#replay .strip"); if (s && first) { const marks = [...document.querySelectorAll("#replay .strip .cell")]; const k = marks.findIndex((c) => c.classList.contains("risk") || c.classList.contains("failing")); if (k >= 0) { s.value = k; s.oninput(); } } },
+      text: "Drag the slider or press Play. The bar starts grey and turns amber or red on the first day the journey was flagged: that is the day a human could have stepped in, before anyone noticed." },
+    { title: "7. One click to act", sel: ".nba", run: async () => { tab("cases"); await openCase("C-1042"); },
+      text: "The next best action is chosen by rules, never by a language model. Press Do it now to assign a case manager, escalate, or send a check-in." },
+    { title: "8. A student describes a problem", sel: "#t-intake .card", run: async () => { tab("intake"); $("#itext").value = "I cannot pay my hostel fees and I am not sleeping. Please help, my number is 98765 43210."; await intake(false); },
+      text: "The message is understood, personal details are removed before any AI sees it, and the route is chosen. Any sign of self-harm always sets critical urgency, puts counselling first and shows emergency numbers." },
+    { title: "9. What the student sees", sel: "#tout", run: async () => { tab("track"); const r = await call("/api/admin/track-token/C-1042", { method: "POST" }); $("#tid").value = "C-1042"; $("#ttok").value = r.tracking_token; await track(); },
+      text: "A calm page: where my request is, who has it, what happens next, and a check-in. No scores, no internal flags. If the student says \"No, I still need help\", a case manager sees it at once." },
+    { title: "10. What is proven, and what is not", sel: "header", run: async () => { tab("dash"); },
+      text: "Proven: the engines agree on 3,000 random journeys, 160+ automated tests pass, and the ServiceNow project compiles with the real SDK. Not yet proven: a live ServiceNow install, and ECHO's accuracy on real students. The benchmark is synthetic and labelled so." },
+  ],
+  async go(n) {
+    this.n = Math.max(0, Math.min(this.steps.length - 1, n));
+    const st = this.steps[this.n];
+    document.querySelectorAll(".spot").forEach((x) => x.classList.remove("spot"));
+    const box = clear($("#tour")); box.hidden = false; document.body.classList.add("touring");
+    box.append(h("div", { class: "row" }, h("div", { class: "txt" }, h("b", {}, st.title), h("div", { class: "small", id: "tourtxt" }, "Loading…")),
+      h("button", { class: "sec", id: "tprev", disabled: this.n === 0, onclick: () => tour.go(tour.n - 1) }, "Back"),
+      h("button", { id: "tnext", onclick: () => (tour.n >= tour.steps.length - 1 ? tour.stop() : tour.go(tour.n + 1)) }, this.n >= this.steps.length - 1 ? "Finish" : "Next"),
+      h("button", { class: "sec", onclick: () => tour.stop() }, "Close tour"), h("span", { class: "small mut" }, (this.n + 1) + " of " + this.steps.length)));
+    try { await st.run(); $("#tourtxt").textContent = st.text; }
+    catch (e) { $("#tourtxt").textContent = st.text + " (This step could not load the demo data: " + e.message + ")"; }
+    const target = await until(() => $(st.sel));
+    if (target) { target.classList.add("spot"); target.scrollIntoView({ block: "center" }); }
+  },
+  stop() { document.querySelectorAll(".spot").forEach((x) => x.classList.remove("spot")); $("#tour").hidden = true; document.body.classList.remove("touring"); },
+};
+$("#tourbtn").onclick = safe(async () => { await call("/api/simulate/reset", { method: "POST" }); state.cur = null; await refresh(); await tour.go(0); });
 
 /* ---------- tabs and start ---------- */
 function tab(name) { document.querySelectorAll("nav.tabs button").forEach((b) => { b.classList.toggle("on", b.dataset.tab === name); if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); ["dash", "cases", "intake", "track"].forEach((t) => ($("#t-" + t).hidden = t !== name)); }
