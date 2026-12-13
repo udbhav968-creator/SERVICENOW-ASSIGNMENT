@@ -38,10 +38,15 @@ class SNConfig:
 
     @classmethod
     def from_env(cls) -> SNConfig:
+        """SN_SCOPE (e.g. x_1234567_nexus on a developer instance) sets all three tables at once; the
+        per-table SN_*_TABLE variables still win, for instances where tables were named differently."""
         e = os.environ.get
+        scope = e("SN_SCOPE", "").strip()
+        dflt = {k: (f"{scope}_{suffix}" if scope else getattr(cls, k)) for k, suffix in
+                (("case_table", "support_case"), ("event_table", "case_event"), ("flag_table", "echo_flag"))}
         return cls(instance=e("SN_INSTANCE", "").rstrip("/"), username=e("SN_USER", ""), password=e("SN_PASSWORD", ""),
-                   token=e("SN_TOKEN", ""), case_table=e("SN_CASE_TABLE", cls.case_table),
-                   event_table=e("SN_EVENT_TABLE", cls.event_table), flag_table=e("SN_FLAG_TABLE", cls.flag_table),
+                   token=e("SN_TOKEN", ""), case_table=e("SN_CASE_TABLE", dflt["case_table"]),
+                   event_table=e("SN_EVENT_TABLE", dflt["event_table"]), flag_table=e("SN_FLAG_TABLE", dflt["flag_table"]),
                    case_manager_group=e("SN_CASE_MANAGER_GROUP", ""), timezone=e("SN_TIMEZONE", cls.timezone))
 
     @property

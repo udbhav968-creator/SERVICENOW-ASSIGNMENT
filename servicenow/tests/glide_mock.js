@@ -6,9 +6,11 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', properties = {} } = {}) {
+function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', properties = {}, scope = 'x_nexus', tables = null } = {}) {
     const db = {};                   // table -> array of rows
-    const unique = { x_nexus_echo_flag: ['case', 'detector'] };
+    const T = { CASE: scope + '_support_case', EVENT: scope + '_case_event', FLAG: scope + '_echo_flag' };
+    const existing = new Set(tables || Object.values(T));   // tables 'created' on this instance
+    const unique = { [T.FLAG]: ['case', 'detector'] };
     const log = { writes: [], events: [], info: [] };
     let seq = 0;
     const newId = () => (++seq).toString(16).padStart(32, '0');
@@ -34,6 +36,7 @@ function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', prop
     }
 
     class GlideRecord {
+        isValid() { return existing.has(this._t); }
         constructor(t) { this._t = t; this._q = []; this._order = []; this._rows = null; this._i = -1; this._cur = null; this._new = null; }
         addQuery(f, op, v) { if (v === undefined) { v = op; op = '='; } this._q.push([f, op, v]); }
         addActiveQuery() { this._q.push(['active', '=', 'true']); }
@@ -83,8 +86,9 @@ function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', prop
     for (const f of ['EchoCore.js', 'EchoService.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'script_includes', f), 'utf8'), ctx, { filename: f });
     }
+    ctx.EchoService.prototype.SCOPE = scope;   // what the installer sets once
     const run = (file) => vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: path.basename(file) });
-    return { db, table, log, ctx, run, EchoService: ctx.EchoService, GlideRecord, newId };
+    return { db, table, log, ctx, run, T, EchoService: ctx.EchoService, GlideRecord, newId };
 }
 
 // Load the demo's 38 cases into the mock tables, with event times as UTC strings for local dates near `today`.
@@ -95,13 +99,13 @@ function seedDemo(platform, cases, { today = '2026-12-13', localTime = '09:00', 
     for (const c of cases) {
         const sid = platform.newId();
         ids[c.id] = sid;
-        platform.table('x_nexus_support_case').push({ sys_id: sid, number: c.id, priority: String(5 - c.u), active: 'true',
+        platform.table(platform.T.CASE).push({ sys_id: sid, number: c.id, priority: String(5 - c.u), active: 'true',
             echo_level: null, echo_score: null, assignment_group: '' });
         c.ev.forEach((e, i) => {
             const ms = Date.UTC(Y, M - 1, D + e.d, h, mi, i) - tzOffsetMinutes * 60000;   // local time -> UTC
             const d = new Date(ms);
             const p = (n) => String(n).padStart(2, '0');
-            platform.table('x_nexus_case_event').push({ sys_id: platform.newId(), case: sid, event_type: e.t, department: e.dep,
+            platform.table(platform.T.EVENT).push({ sys_id: platform.newId(), case: sid, event_type: e.t, department: e.dep,
                 actor: e.by, note: e.x, sys_created_on: p(i),
                 occurred_at: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}` });
         });

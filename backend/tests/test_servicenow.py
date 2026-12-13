@@ -163,3 +163,18 @@ def test_seeding_an_empty_instance_then_syncing_reproduces_the_demo():
     assert sorted(res.escalated) == sorted(k for k, v in exp.items() if v["level"] == "failing")
     for r in sn.tables[CASE]:
         assert r["echo_level"] == exp[r["number"]]["level"] and int(r["echo_score"]) == exp[r["number"]]["score"]
+
+
+def test_sn_scope_sets_all_three_tables(monkeypatch):
+    monkeypatch.setenv("SN_SCOPE", "x_1234567_nexus")
+    monkeypatch.setenv("SN_EVENT_TABLE", "u_custom_events")
+    cfg = SNConfig.from_env()
+    assert cfg.case_table == "x_1234567_nexus_support_case"
+    assert cfg.flag_table == "x_1234567_nexus_echo_flag"
+    assert cfg.event_table == "u_custom_events"          # an explicit table still wins
+
+
+def test_without_sn_scope_tables_keep_defaults(monkeypatch):
+    for k in ("SN_SCOPE", "SN_CASE_TABLE", "SN_EVENT_TABLE", "SN_FLAG_TABLE"):
+        monkeypatch.delenv(k, raising=False)
+    assert SNConfig.from_env().case_table == "x_nexus_support_case"

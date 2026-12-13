@@ -7,12 +7,13 @@ const vm = require('vm');
 
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'acls', f), 'utf8');
 
-function runAcl(file, { roles = [], event, caseRec }) {
+function runAcl(file, { roles = [], event, caseRec, scope = 'x_nexus' }) {
     const current = {
         getValue: (f) => (f in event ? String(event[f]) : null),
         case: { getRefRecord: () => ({ getValue: (f) => (f in caseRec ? String(caseRec[f]) : null) }) },
     };
-    const ctx = vm.createContext({ current, gs: { hasRole: (r) => roles.includes(r) }, String, RegExp });
+    const ctx = vm.createContext({ current, gs: { hasRole: (r) => roles.includes(r) }, String, RegExp,
+        EchoService: { prototype: { SCOPE: scope } } });
     vm.runInContext(src(file), ctx);
     return ctx.answer;
 }
@@ -42,4 +43,11 @@ for (const [T, F] of BOOLS) {
 test('missing consent value means no consent', () => {
     assert.strictEqual(runAcl('case_event_note_read.js', { roles: ['x_nexus.staff'], event: { actor: 's', event_type: 'smsg' }, caseRec: {} }), false);
     assert.strictEqual(runAcl('case_event_read.js', { roles: ['x_nexus.staff'], event: { department: 'cou', actor: 's' }, caseRec: {} }), false);
+});
+
+test('ACL roles follow the configured scope, so a real instance prefix works', () => {
+    const sc = 'x_1234567_nexus';
+    const ev = { department: 'cou', actor: 'f', event_type: 'ack' };
+    assert.strictEqual(runAcl('case_event_read.js', { scope: sc, roles: [sc + '.counselling'], event: ev, caseRec: { consent_counselling: '0' } }), true);
+    assert.strictEqual(runAcl('case_event_read.js', { scope: sc, roles: ['x_nexus.counselling'], event: ev, caseRec: { consent_counselling: '0' } }), false);
 });

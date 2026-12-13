@@ -18,9 +18,14 @@ Everything needed to run ECHO inside a ServiceNow instance. Built for a free **P
 | `seed/seed_demo_data.js` | Generated loader for the 38 demo cases, dated relative to today | Scripts - Background |
 | `flows/FLOWS.md` | The four Flow Designer flows, step by step | Flow Designer |
 | `platform/PLATFORM_FEATURES.md` | SLAs, Virtual Agent topics, UI Builder workspace, notifications, Predictive Intelligence / Now Assist, ATF, Performance Analytics | Configuration specs |
+| `RUNBOOK.md` | Generated, click-by-click install with checkboxes and a results table | — |
 | `tests/` | Node tests: parity with the demo, the glide mock, the service, the generated assets | CI only |
 
-## Install (about 30 minutes)
+## Install (about 40 minutes)
+
+**Follow [`RUNBOOK.md`](RUNBOOK.md)**: every table, column, choice, role and script in order, with checkboxes and a results table to fill in. It is generated from `schema/tables.json`. The summary below is for orientation.
+
+> **Your scope will not be `x_nexus`.** On a developer instance Studio gives the app a scope with your company code, like `x_1234567_nexus`. Below, read `x_nexus` as that scope. Set it once in `EchoService.js` (`SCOPE: '...'`) and, for the Python connector, as `SN_SCOPE`. Run `new EchoService().checkInstall()` to confirm the two agree.
 
 1. **Get an instance.** Sign in at developer.servicenow.com, request a Personal Developer Instance, and open *Studio* (All > Studio).
 2. **Create the application.** Scope `x_nexus`, name "NEXUS with ECHO".
@@ -43,7 +48,7 @@ Everything needed to run ECHO inside a ServiceNow instance. Built for a free **P
 
 ```bash
 cd backend && pip install -r requirements.txt
-export SN_INSTANCE=https://devXXXXX.service-now.com SN_USER=admin SN_PASSWORD='...'
+export SN_INSTANCE=https://devXXXXX.service-now.com SN_USER=admin SN_PASSWORD='...' SN_SCOPE=x_1234567_nexus
 python - <<'PY'
 from datetime import date
 from nexus.servicenow import SNConfig, ServiceNowClient, seed_instance
@@ -59,11 +64,12 @@ Either way, run it once only: neither checks for duplicates.
 In *Scripts - Background* (scope `x_nexus`):
 
 ```javascript
-var gr = new GlideRecord('x_nexus_support_case');
+var svc = new EchoService();
+var gr = new GlideRecord(svc.CASE);
 gr.addQuery('number', 'C-1042');           // Ananya Rao, the circular referral
 gr.query();
 if (gr.next()) {
-    var r = new EchoService().assess(gr);   // reads only, writes nothing
+    var r = svc.assess(gr);                 // reads only, writes nothing
     gs.info(JSON.stringify({ level: r.level, score: r.score, kinds: r.findings.map(function (f) { return f.k; }) }));
 }
 ```
@@ -78,6 +84,7 @@ You do not have to run anything inside the instance. The Python service reads an
 
 ```bash
 export SN_INSTANCE=... SN_USER=... SN_PASSWORD=...     # or SN_TOKEN for OAuth
+export SN_SCOPE=x_1234567_nexus                         # your app's scope, as Studio shows it
 export SN_CASE_MANAGER_GROUP=<group sys_id>
 uvicorn nexus.api:app        # then POST /api/servicenow/sync
 ```

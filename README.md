@@ -105,7 +105,7 @@ export ANTHROPIC_API_KEY=...             # optional: Claude for intake, only whe
 
 * **Roles:** staff see only the journeys that passed through their own department. Case managers see everything and act. Admins run the simulation and the ServiceNow sync. Students use a private tracking token, sent in the `X-Track-Token` header (or `?token=`, which is less private because URLs end up in logs), to see who has their case and to answer "did you get help?".
 * **Abuse limits:** intake and tracking are rate-limited per client address (`NEXUS_INTAKE_LIMIT`, `NEXUS_TRACK_LIMIT` per 10 minutes). The limiter is in-memory, so behind several workers enforce limits at the gateway too.
-* **Connect a ServiceNow instance:** set `SN_INSTANCE`, `SN_USER`/`SN_PASSWORD` (or `SN_TOKEN`) and `SN_TIMEZONE` (default `Asia/Kolkata`), then `POST /api/servicenow/sync`. Alternatively, install the pack inside the instance: see [`servicenow/README.md`](servicenow/README.md).
+* **Connect a ServiceNow instance:** set `SN_INSTANCE`, `SN_USER`/`SN_PASSWORD` (or `SN_TOKEN`), `SN_SCOPE` (your app scope, e.g. `x_1234567_nexus`) and `SN_TIMEZONE` (default `Asia/Kolkata`), then `POST /api/servicenow/sync`. Alternatively, install the pack inside the instance: see [`servicenow/README.md`](servicenow/README.md).
 
 ## How it is verified
 

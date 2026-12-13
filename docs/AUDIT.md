@@ -8,10 +8,10 @@ That last point matters. This is a self-audit, not an independent review. To com
 
 | | |
 |---|---|
-| Findings | **13**: 6 privacy and security issues (A-1, A-3 to A-7), 4 correctness bugs (A-2, A-8 to A-10), 3 quality issues (A-11 to A-13). IDs match the regression test names and the audit commit messages |
-| Fixed | All 13; all but A-4 with a regression test or an automated check in CI |
+| Findings | **16**: 6 privacy and security issues (A-1, A-3 to A-7), 6 correctness bugs (A-2, A-8 to A-10, A-14, A-16), 4 quality issues (A-11 to A-13, A-15). IDs match the regression test names and the audit commit messages. A-14 to A-16 came from a second pass on the install path |
+| Fixed | All 16; all but A-4 and A-15 with a regression test or an automated check in CI |
 | Still unverified | Behaviour on a live ServiceNow instance; ECHO's accuracy on real students. See [What is still unverified](#what-is-still-unverified) |
-| Test state at audit end | 97 Python tests (97% line coverage), 25 Node tests, differential fuzzing on every build, lint clean, no known dependency vulnerabilities, no WCAG A/AA violations found by axe-core |
+| Test state at audit end | 99 Python tests (97% line coverage), 28 Node tests, differential fuzzing on every build, lint clean, no known dependency vulnerabilities, no WCAG A/AA violations found by axe-core |
 
 ## Method
 
@@ -45,6 +45,9 @@ Severity is judged for a real deployment with real students. *High* means studen
 | A-11 | Medium (test integrity) | Fuzz and parity comparisons paired results with `zip()`, which silently stops at the shorter list. If Node had returned fewer results, the fuzzer would have reported "no differences". | `zip(strict=True)` wherever results are paired | Lint rule B905 in CI |
 | A-12 | Low | SQLite connections were never closed. On Windows, an open file stays locked. | `Store.close()`, API shutdown hook | `ResourceWarning` is now a test failure |
 | A-13 | Low | `nexus.cli`, `nexus.sn_demo` and `nexus.evaluate` crashed with `UnicodeEncodeError` on Windows when output was redirected (cp1252 cannot encode "→"). | stdout reconfigured to UTF-8 | Reproduced with `PYTHONIOENCODING=cp1252`; entry-point smoke tests |
+| A-14 | **High** (install) | Every ServiceNow script hard-coded the scope `x_nexus`. On a Personal Developer Instance a scope **must** carry the instance's company code (for example `x_1234567_nexus`; it comes from `glide.appcreator.company.code` and cannot be removed), so every table name, role, property and event name would have been wrong and nothing would have run. | One `SCOPE` value in `EchoService`; tables, roles, property and event derive from it, including in the ACLs, ATF specs and the demo loader. `SN_SCOPE` does the same for the Python connector. `checkInstall()` reports a mismatch without writing anything | `service.test.js` and `acl.test.js` run the whole scan under `x_1234567_nexus`; `test_sn_scope_*` |
+| A-15 | Low (portability) | ACLs and the business rule read `current.case`. `case` is a reserved word: legal as a property name in ES5, but rejected by older Rhino compatibility modes. | `current['case']`, valid in every mode | Manual (`grep` finds no `.case` access) |
+| A-16 | Low | The `echo_flag.detector` choice list lacked `drift` and `quiet`, two detectors that write flags, so those flags would have been stored with a value missing from the choice list. | Choices added; the runbook is generated from the schema | `make check-generated` |
 
 Also found and fixed during the audit:
 * **Lock file vs Python 3.10.** The new lock file did not install on Python 3.10 (one pinned package has no 3.10 build). This was caught by actually running 3.10 rather than assuming. CI now tests 3.10 from the version ranges and 3.12/3.13 from the lock.
@@ -68,14 +71,15 @@ Also found and fixed during the audit:
 | `GlideDateTime` stores UTC; the user's time zone only affects display; `getLocalDate()` exists in scoped scripts | Confirmed (API docs and community) |
 | ATF *Run Server Side Script* supports Jasmine, needs `jasmine.getEnv().execute()`, and rolls back data the test creates | Confirmed (community answers and the ATF docs). This is what exposed A-9 |
 | `getValue()` returns a string for booleans | Confirmed. Whether the string is `"1"` or `"true"`: **not confirmed**, handled both ways (A-10) |
-| Scoped `GlideDateTime.setDisplayValueInternal()` (used by the ATF service spec and the demo loader) | **Not confirmed** in the documentation we could reach. If it is missing, those two scripts fail loudly on the first line that uses it |
+| Scoped `GlideDateTime.setDisplayValueInternal()` and `getLocalDate()`, scoped `GlideRecord.isValid()` | Confirmed in ServiceNow's published scoped type definitions (`@servicenow/glide` 27.0.5) |
+| A scope on a developer instance is `x_<company code>_<app id>`, 18 characters at most, and the company code cannot be removed | Confirmed (ServiceNow docs, *Namespace identifier* and *Plan before you build*). This is what exposed A-14 |
 | Process Optimization was renamed Process Mining in the Vancouver release | Confirmed (ServiceNow docs and release blog) |
 
 ## What is still unverified
 
 Say these out loud when presenting:
 
-1. **No live instance.** Every ServiceNow script has run only against `servicenow/tests/glide_mock.js`, a small imitation written by the same author. A mock proves our logic and our use of the APIs, not ServiceNow's behaviour. Run the smoke test in `servicenow/README.md` on a free developer instance.
+1. **No live instance.** Every ServiceNow script has run only against `servicenow/tests/glide_mock.js`, a small imitation written by the same author. A mock proves our logic and our use of the APIs, not ServiceNow's behaviour. Follow `servicenow/RUNBOOK.md` on a free developer instance; it ends with a results table to fill in.
 2. **No real students.** The 960-journey benchmark is synthetic and labelled by our own definition of failure. Its precision and recall figures are regression guards, not evidence of real-world accuracy. The loop detector's 63% precision there is the clearest sign of what needs tuning first.
 3. **Fairness is simulated.** One synthetic behaviour (slower replies) was tested. Real differences between student groups could be different and larger.
 4. **The Claude intake path** is tested with a fake client, never a live API call.

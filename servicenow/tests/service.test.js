@@ -15,8 +15,8 @@ function setup(opts = {}) {
     const ids = seedDemo(p, state.cases, opts);
     return { p, ids, svc: new p.EchoService() };
 }
-const caseRow = (p, sid) => p.table('x_nexus_support_case').find((r) => r.sys_id === sid);
-const flagsOf = (p, sid) => p.table('x_nexus_echo_flag').filter((f) => f.case === sid);
+const caseRow = (p, sid) => p.table(p.T.CASE).find((r) => r.sys_id === sid);
+const flagsOf = (p, sid) => p.table(p.T.FLAG).filter((f) => f.case === sid);
 
 test('scanAll reproduces the demo: level, score and flags for all 38 cases', () => {
     const { p, ids, svc } = setup();
@@ -105,4 +105,24 @@ test('scanAll batches its reads instead of querying per case', () => {
     svc.scanAll();
     p.GlideRecord.prototype.query = orig;
     assert.ok(queries <= 6, `expected a handful of batched queries for 38 cases, got ${queries}`);
+});
+
+test('a real scope prefix: tables, event and property all follow EchoService.SCOPE', () => {
+    const sc = 'x_1234567_nexus';
+    const p = makePlatform({ scope: sc, now: '2026-12-13 04:00:00', properties: { [sc + '.case_manager_group']: 'grp' } });
+    const ids = seedDemo(p, state.cases);
+    const svc = new p.EchoService();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(svc.checkInstall())), { scope: sc, ok: true, caseManagerGroup: true,
+        tables: { [sc + '_support_case']: true, [sc + '_case_event']: true, [sc + '_echo_flag']: true } });
+    svc.scanAll();
+    assert.ok(p.table(sc + '_echo_flag').length > 0);
+    assert.ok(p.log.events.every(([name]) => name === sc + '.echo.failing'));
+    assert.strictEqual(caseRow(p, ids['C-1042']).assignment_group, 'grp');
+});
+
+test('checkInstall reports a scope that does not match the tables you created', () => {
+    const p = makePlatform({ scope: 'x_nexus', tables: ['x_1234567_nexus_support_case'] });
+    const r = new p.EchoService().checkInstall();
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(r.tables.x_nexus_support_case, false);
 });

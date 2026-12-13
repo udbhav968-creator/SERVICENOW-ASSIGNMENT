@@ -18,6 +18,7 @@ generate:
 	cp backend/tests/fixtures/state_day0.json backend/nexus/data/seed_state.json
 	python tools/make_crafted_fixture.py
 	python tools/make_servicenow_assets.py
+	python tools/make_runbook.py
 	cd backend && python -m nexus.evaluate --md ../docs/EVALUATION.md
 check-generated: generate
 	git diff --exit-code

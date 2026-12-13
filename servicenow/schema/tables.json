@@ -1,5 +1,5 @@
 {
-  "_comment": "Source of truth for the scoped application's data model. Create these in Studio (Create Application File > Table). Column names are written without a u_ prefix. If your instance adds one, change CASE_FIELDS / EVENT_FIELDS and the flag field names in backend/nexus/servicenow.py to match.",
+  "_comment": "Source of truth for the scoped application's data model. 'x_nexus' below stands for YOUR application's scope: on a developer instance it includes your company code (e.g. x_1234567_nexus), so x_nexus_support_case becomes x_1234567_nexus_support_case. Set the same scope once in EchoService.SCOPE; the Python connector takes it as SN_SCOPE. Column names are written without a u_ prefix.",
   "scope": "x_nexus",
   "tables": [
     {
@@ -244,7 +244,9 @@
             "chain",
             "close",
             "stall",
+            "drift",
             "silent",
+            "quiet",
             "retell",
             "vno",
             "unver"

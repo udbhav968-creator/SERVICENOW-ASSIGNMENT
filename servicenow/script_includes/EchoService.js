@@ -3,8 +3,9 @@
  *
  * Script Include:  Name = EchoService,  Client callable = false,  Accessible from = This application scope only.
  * Depends on:      EchoCore (script_includes/EchoCore.js)
- * System property: x_nexus.case_manager_group  (sys_id of the group that receives failing cases)
- * Event registry:  x_nexus.echo.failing        (fired once when a case newly becomes "failing")
+ * Set SCOPE below to your application's scope. Then, with <scope> standing for it:
+ * System property: <scope>.case_manager_group  (sys_id of the group that receives failing cases)
+ * Event registry:  <scope>.echo.failing        (fired once when a case newly becomes "failing")
  *
  * Days are counted on LOCAL calendar dates (GlideDateTime.getLocalDate), in the time zone of the user the
  * script runs as. Run the scheduled job as a user whose time zone is the university's (e.g. Asia/Kolkata),
@@ -15,12 +16,30 @@
  */
 var EchoService = Class.create();
 EchoService.prototype = {
-    CASE: 'x_nexus_support_case',
-    EVENT: 'x_nexus_case_event',
-    FLAG: 'x_nexus_echo_flag',
+    // ServiceNow prefixes everything in a scoped app with its scope, which on a developer instance includes
+    // your company code. Set this ONE value to your app's scope, as Studio shows it (e.g. x_1234567_nexus).
+    // Tables, roles, the event and the property names below all follow from it.
+    SCOPE: 'x_nexus',
     BATCH: 100,
 
-    initialize: function () {},
+    initialize: function () {
+        this.CASE = this.SCOPE + '_support_case';
+        this.EVENT = this.SCOPE + '_case_event';
+        this.FLAG = this.SCOPE + '_echo_flag';
+        this.FAILING_EVENT = this.SCOPE + '.echo.failing';
+        this.GROUP_PROPERTY = this.SCOPE + '.case_manager_group';
+    },
+
+    /** Run this first after installing: says whether SCOPE matches the tables you created. Writes nothing. */
+    checkInstall: function () {
+        var out = { scope: this.SCOPE, ok: true, tables: {}, caseManagerGroup: !!gs.getProperty(this.GROUP_PROPERTY, '') };
+        [this.CASE, this.EVENT, this.FLAG].forEach(function (t) {
+            var ok = new GlideRecord(t).isValid();
+            out.tables[t] = ok;
+            if (!ok) { out.ok = false; }
+        });
+        return out;
+    },
 
     // ---------- reading ----------
 
@@ -149,10 +168,10 @@ EchoService.prototype = {
             caseGr.setValue('echo_level', result.level);
             caseGr.setValue('echo_score', result.score);
             if (result.level === 'failing' && prevLevel !== 'failing') {
-                var top = result.findings[0], group = gs.getProperty('x_nexus.case_manager_group', '');
+                var top = result.findings[0], group = gs.getProperty(this.GROUP_PROPERTY, '');
                 caseGr.work_notes = '[ECHO] Journey flagged as failing (score ' + result.score + '). ' + top.h + ': ' + top.x;
                 if (group) { caseGr.setValue('assignment_group', group); }
-                gs.eventQueue('x_nexus.echo.failing', caseGr, String(result.score), top.h);
+                gs.eventQueue(this.FAILING_EVENT, caseGr, String(result.score), top.h);
             }
             caseGr.update();
         }
