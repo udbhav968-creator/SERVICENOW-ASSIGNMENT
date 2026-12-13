@@ -1,4 +1,5 @@
-# Exact versions the test suite passed with (Python 3.12/3.13). Install with: pip install -r requirements.lock
+# Exact versions the test suite passed with, for Python 3.11 to 3.13 (on 3.10 use requirements.txt).
+# Install with: pip install -r requirements.lock
 # Regenerate: python -m venv v && v/bin/pip install -r requirements.txt && v/bin/pip freeze
 annotated-doc==0.0.7
 annotated-types==0.8.0

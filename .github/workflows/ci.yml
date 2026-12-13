@@ -7,7 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.12", "3.13"]
+        include:   # the lock is for 3.11+; 3.10 installs from the version ranges, which also tests the minimums
+          - { python-version: "3.10", requirements: backend/requirements.txt }
+          - { python-version: "3.12", requirements: backend/requirements.lock }
+          - { python-version: "3.13", requirements: backend/requirements.lock }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4     # the fuzz-parity tests call EchoCore through node
@@ -17,8 +20,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: backend/requirements.lock
-      - run: pip install -r backend/requirements.lock
+          cache-dependency-path: ${{ matrix.requirements }}
+      - run: pip install -r ${{ matrix.requirements }}
       - run: python -m pytest -q
         working-directory: backend
 
