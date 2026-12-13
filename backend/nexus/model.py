@@ -75,20 +75,21 @@ class Case:
     consent_couns: bool
     out: str = "yes"                    # simulation only: would the student say help worked?
     ev: list[Event] = field(default_factory=list)
+    tags: list[str] = field(default_factory=list)   # cohort tags used only for fairness reporting, never by detectors
 
     @classmethod
     def from_dict(cls, o: dict) -> "Case":
         c = o.get("consent", {})
         case = cls(o["id"], o["name"], o.get("prog", ""), o.get("cat", ""), o.get("need", "adv"),
                    int(o.get("u", 2)), bool(c.get("words", False)), bool(c.get("couns", False)),
-                   o.get("out", "yes"), [Event.from_dict(e) for e in o.get("ev", [])])
+                   o.get("out", "yes"), [Event.from_dict(e) for e in o.get("ev", [])], list(o.get("tags", [])))
         case.ev.sort(key=lambda e: e.d)
         return case
 
     def to_dict(self) -> dict:
         return {"id": self.id, "name": self.name, "prog": self.prog, "cat": self.cat, "need": self.need,
                 "u": self.u, "consent": {"words": self.consent_words, "couns": self.consent_couns},
-                "out": self.out, "ev": [e.to_dict() for e in self.ev]}
+                "out": self.out, "ev": [e.to_dict() for e in self.ev], "tags": list(self.tags)}
 
 
 @dataclass
