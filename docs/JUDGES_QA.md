@@ -30,7 +30,10 @@ Because a case manager has to trust the flag, and "the model thought so" is not 
 The connector uses the standard Table API with configurable table names, so it can read cases from any ServiceNow table that has a case record and an event or journal trail. Non-ServiceNow systems (LMS, ERP, email) would feed events in through Integration Hub spokes or the REST API.
 
 **Did you run it on a real instance?**
-Not yet; that is the next step, and `servicenow/README.md` has a 10-minute smoke test for it. What *is* tested: 82 Python and 20 Node tests. The real `EchoService.js`, unmodified, runs against a mock of the ServiceNow server APIs (GlideRecord, GlideDateTime, gs) and reproduces the demo on all 38 cases, along with the generated ATF specs and the in-instance loader. A mock proves our logic and our use of those APIs, not ServiceNow's own behaviour. All data is synthetic.
+Not yet; that is the next step, and `servicenow/README.md` has a 10-minute smoke test for it. What *is* tested (see `docs/AUDIT.md` for exact figures): the real `EchoService.js`, unmodified, runs against a mock of the ServiceNow server APIs (GlideRecord, GlideDateTime, gs) and reproduces the demo on all 38 cases, along with the generated ATF specs and the in-instance loader. A mock proves our logic and our use of those APIs, not ServiceNow's own behaviour. All data is synthetic.
+
+**How do we know it isn't just a polished demo?**
+We audited it hard and published the result: `docs/AUDIT.md`. Differential fuzzing between three independent implementations, mutation checks, and checking our ServiceNow assumptions against the documentation found 13 real problems. Two examples: an explanation that leaked a student's words into work notes, and ATF tests that would never have run. All are fixed with regression tests. The audit also lists, plainly, what is still unverified: no live instance yet, no real students yet.
 
 **Who can see what?**
 Staff see only journeys that passed through their own department. Counselling records are hidden from other departments unless the student agreed, and so are the student's own words. Case managers see everything, because they own the outcome. Students see their own case's stage and next step through a private link: never scores or flags. Every action is in an audit log. The same rules are in the API and in the ServiceNow ACLs.

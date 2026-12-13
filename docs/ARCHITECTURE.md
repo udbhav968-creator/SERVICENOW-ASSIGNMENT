@@ -85,8 +85,8 @@ Support being *recorded* is not the same as the student being *helped*. One day 
 | Concern | How |
 |---|---|
 | Persistence | SQLite (`NEXUS_DB`): cases as JSON documents, verdicts, tracking-token hashes, audit log. State survives restarts |
-| Access | Bearer tokens per role (`NEXUS_TOKENS`). **Staff** see only journeys that passed through their department, and get the same 404 for "missing" and "not yours". **Case managers** see and act on everything. **Admins** run simulation and sync |
-| Students | A private tracking token per case, issued once at intake and stored only as a hash. `/api/track` shows stage, owner, next step and departments seen; never scores or flags. `/checkin` records yes/no |
+| Access | Locked by default: with no tokens configured, staff endpoints answer 401 (`NEXUS_OPEN_DEMO=1` opens them for a local demo). Bearer tokens per role (`NEXUS_TOKENS`). **Staff** see only journeys that passed through their department, and get the same 404 for "missing" and "not yours". **Case managers** see and act on everything. **Admins** run simulation and sync |
+| Students | A private tracking token per case, issued once at intake and stored only as a hash, sent in the `X-Track-Token` header. Intake and tracking are rate-limited per client. `/api/track` shows stage, owner, next step and departments seen; never scores or flags. `/checkin` records yes/no |
 | Audit | Every action, verdict, intake, check-in, sync and reset, with actor and role |
 | Learning | Verdicts on flags (`confirmed` / `false_positive`) become training rows; `/api/learned-weights` re-fits weights once 20 cases are judged |
 
@@ -96,6 +96,7 @@ ECHO counts **calendar days on the local date**. In ServiceNow, `EchoService` us
 
 ## Consent and safety
 
+* **Explanations never quote the student.** They are copied into ServiceNow work notes and flag records, which more staff can read than the student's consent covers. The student's own words stay in the event trail, behind the consent rules.
 * **Context passport**: structured summary and urgency, plus the departments seen and actions taken, always travel with the case. The student's own words travel only with `consent_words`. A counselling note travels only with `consent_counselling`.
 * Enforced twice: the API returns "message withheld" text, and the ServiceNow ACLs (`servicenow/acls/`) hide the same fields from staff.
 * **Safety override**: any self-harm language sets urgency to critical, puts Counselling first and shows 112 and Tele-MANAS 14416. It runs after the model, so no model output can lower it.

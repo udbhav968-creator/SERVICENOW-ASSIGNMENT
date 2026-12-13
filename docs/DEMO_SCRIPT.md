@@ -36,7 +36,7 @@ Click **No, I still need help**.
 > "That 'no' is ECHO's strongest signal. It is in front of a case manager immediately."
 
 ## 6. Intake, including Hinglish (40 s)
-**Student intake** → click *Hinglish* → **Understand my request**.
+**Student intake** → click *Hinglish* → **Understand my request**. (Ticking "An AI may read my message" uses Claude where available. Without it, only the built-in rules run: the student's message never goes to an AI without consent.)
 > "Students write how they talk. 'Scholarship nahi aayi, last date kal hai, neend nahi aati': Financial Aid first, Counselling second, high urgency. If a message mentions self-harm, urgency goes critical and emergency numbers appear. No model can override that."
 
 ## 7. Does it actually work? (30 s)
