@@ -25,7 +25,7 @@ import os
 import re
 from typing import Any
 
-from .echo import journey_path, seen
+from .echo import current_department, journey_path, seen
 from .intake import _fence, _extract_json, redact
 from .model import DEPARTMENTS as D, URGENCY_LABEL, Assessment, Case, Event, dept_name
 
@@ -68,7 +68,9 @@ def _evidence_for(kind: str, events: list[Event], day: int) -> list[int]:
 
 def _story(case: Case, a: Assessment, day: int) -> list[str]:
     ev = seen(case, day)
-    path = [dept_name(d) for d in journey_path(case, day)]
+    if not ev:
+        return [f"{case.name} has no recorded activity yet."]
+    path = [dept_name(d) for d in journey_path(case, day)] or [dept_name(case.need)]
     opened = day - ev[0].d
     s = [f"{case.name} first asked for help {_ago(opened)} about {case.cat.lower()} "
          f"(urgency {URGENCY_LABEL[case.u]})."]
@@ -95,7 +97,7 @@ def _story(case: Case, a: Assessment, day: int) -> list[str]:
 
 def _draft(case: Case, a: Assessment, nba: dict, day: int) -> str:
     first = case.name.split()[0] if case.name and case.name[0].isalpha() else "there"
-    cur = dept_name(journey_path(case, day)[-1])
+    cur = dept_name(current_department(case, day))
     kinds = set(a.kinds())
     if "vno" in kinds:
         body = ("we're sorry the help didn't solve it. A named person from the Dean of Students office is now looking at "
@@ -211,7 +213,8 @@ def insights(assessments: list[Assessment], day: int) -> dict[str, Any]:
     by_detector: dict[str, int] = {}
     for a in flagged:
         path = journey_path(a.case, day)
-        by_dept[path[-1]] = by_dept.get(path[-1], 0) + 1
+        cur = current_department(a.case, day)
+        by_dept[cur] = by_dept.get(cur, 0) + 1
         for x, y in zip(path, path[1:], strict=False):
             if x != y:
                 key = f"{dept_name(x)} -> {dept_name(y)}"

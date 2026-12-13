@@ -32,7 +32,26 @@ TEXTS = [
 ]
 
 
+def edge_case(r: random.Random, i: int) -> dict | None:
+    """Shapes a real system produces but a polite generator does not: a case row with no events yet, events that
+    are not actions (only messages, check-ins or system closes), and events dated after 'today'."""
+    kind = r.random()
+    base = {"id": f"F{i}", "name": "Fuzz", "u": r.randint(1, 4)}
+    if kind < 0.02:
+        return {**base, "ev": []}
+    if kind < 0.05:
+        return {**base, "ev": [{"d": -r.randint(0, 20), "t": r.choice(["smsg", "vsent", "vyes", "vno", "done"]), "dep": r.choice(DEPS), "by": "s",
+                                "x": r.choice(TEXTS)} for _ in range(r.randint(1, 4))]}
+    if kind < 0.07:
+        return {**base, "ev": [{"d": r.randint(1, 6), "t": r.choice(["sub", "ref", "ack", "sup"]), "dep": r.choice(DEPS), "by": "f", "x": ""}
+                               for _ in range(r.randint(1, 3))]}
+    return None
+
+
 def random_case(r: random.Random, i: int) -> dict:
+    edge = edge_case(r, i)
+    if edge:
+        return edge
     n = r.randint(1, 12)
     start = -r.randint(0, 30)
     ev, d = [], start

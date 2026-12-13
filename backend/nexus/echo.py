@@ -60,7 +60,8 @@ def journey_path(case: Case, day: int) -> list[str]:
 
 
 def current_department(case: Case, day: int) -> str:
-    return journey_path(case, day)[-1]
+    p = journey_path(case, day)
+    return p[-1] if p else case.need       # no request or referral recorded yet: the department the case was opened for
 
 
 def status(case: Case, day: int) -> str:
@@ -83,7 +84,7 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
     ev = seen(case, day)
     st = status(case, day)
     out: list[Finding] = []
-    if st == "resolved":
+    if st == "resolved" or not ev:     # a case with no events yet has no journey to judge
         return out
 
     refs = [e for e in ev if e.t == "ref"]
@@ -120,9 +121,9 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
         out.append(Finding("vno", 45, "Student says the help didn't work", "The student answered “no” when asked if they got the help they needed."))
 
     if st != "verifying":
-        an = [e for e in ev if e.t in MEANINGFUL or e.t in ("ref", "sub")][-1]
-        gap = day - an.d
-        if gap > STALL_DAYS[u]:
+        acts = [e for e in ev if e.t in MEANINGFUL or e.t in ("ref", "sub")]
+        gap = day - acts[-1].d if acts else 0      # no action recorded at all: nothing to measure a stall from
+        if acts and gap > STALL_DAYS[u]:
             out.append(Finding("stall", 15 + min(20, gap * 2), f"No progress for {gap} days",
                                f"Last real action was {_ago(gap)}. The limit for {URGENCY_LABEL[u]} urgency is {STALL_DAYS[u]} day(s)."))
     else:

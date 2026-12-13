@@ -64,7 +64,9 @@ jobs:
       - name: Demo redacts like the Python intake and asks the AI only with consent
         run: python tools/check_demo_privacy.py
       - name: Live console works end to end against a real server (and student text cannot run script)
-        run: python tools/e2e_console.py
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/axe" axe-core
+          NEXUS_AXE_JS="$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js" python tools/e2e_console.py
 
   servicenow-sdk-build:
     # Compiles the ServiceNow SDK (Fluent) project with the real now-sdk, for the placeholder scope.

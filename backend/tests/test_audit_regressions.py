@@ -1,6 +1,8 @@
 """Regression tests for findings of the deep audit (docs/AUDIT.md). Each test names its finding."""
 import random
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from conftest import load_state
@@ -100,3 +102,38 @@ def test_A8_connector_counts_days_on_the_university_calendar():
     assert day_offset("2026-12-13 18:29:59", today, ZoneInfo("Asia/Kolkata")) == 0     # 23:59:59 IST
     assert day_offset("2026-12-13 18:30:00", today, ZoneInfo("Asia/Kolkata")) == 1     # midnight IST
     assert to_utc_string(today, 0, 30, 0, ZoneInfo("Asia/Kolkata")) == "2026-12-12 19:00:00"
+
+
+# ---- A-17: a case with no events yet, or none that are actions, must never crash the engine ----
+
+def _bare(events):
+    from nexus.model import Case
+    return Case.from_dict({"id": "X", "name": "Edge", "need": "fin", "u": 2, "consent": {"words": True, "couns": True},
+                           "ev": events})
+
+
+@pytest.mark.parametrize("events", [
+    [],                                                                                    # row created, no events yet
+    [{"d": -3, "t": "smsg", "dep": "fin", "by": "s", "x": "hello"}],                        # only a student message
+    [{"d": -3, "t": "done", "dep": "fin", "by": "sys", "x": ""}],                           # only a system close
+    [{"d": 4, "t": "sub", "dep": "fin", "by": "s", "x": "from the future"}],                # all events after "today"
+])
+def test_a17_cases_without_actions_do_not_crash(events):
+    from nexus import ai
+    from nexus.echo import assess, current_department
+    from nexus.orchestrate import next_best_action
+    c = _bare(events)
+    a = assess(c, 0)
+    assert a.level in ("ok", "risk", "failing", "resolved")
+    assert current_department(c, 0) == "fin"                  # falls back to the department the case was opened for
+    b = ai.brief(c, a, next_best_action(a, [a], 0), 0)
+    assert b["story"] and b["draft_message"]
+    assert ai.insights([a], 0)["journeys"] == 1
+
+
+def test_a17_a_bad_case_does_not_stop_the_servicenow_sync():
+    """One event-less case in a real instance must not abort the scan of every other case."""
+    from nexus.echo import assess_all
+    good = _bare([{"d": -9, "t": "sub", "dep": "fin", "by": "s", "x": "fees"}])
+    out = assess_all([_bare([]), good], 0)
+    assert [x.level for x in out][1] in ("risk", "failing")

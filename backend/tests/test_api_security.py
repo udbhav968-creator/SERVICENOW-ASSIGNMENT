@@ -119,3 +119,22 @@ def test_state_survives_a_restart(tmp_path):
         assert s2.day == 2 and any(e.t == "esc" for e in s2.get("C-1042").ev)
         assert s2.suppressed_for("C-1070") == {"loop"} and s2.check_track_token("C-1042", tok)
         assert not s2.check_track_token("C-1042", "nope")
+
+
+def test_brief_and_insights_follow_the_same_access_rules():
+    assert client.get("/api/cases/C-1042/brief").status_code == 401                       # no token
+    assert client.get("/api/cases/C-1042/brief", headers=H("car")).status_code == 404     # not their journey: no probing
+    assert client.get("/api/cases/C-1042/brief", headers=H("fin")).status_code == 200
+    assert client.get("/api/insights", headers=H("fin")).status_code == 403               # cohort view is for case managers
+    assert client.get("/api/insights").status_code == 401
+    assert client.get("/api/insights", headers=H("cm")).status_code == 200
+
+
+def test_brief_evidence_hides_what_the_role_may_not_read(monkeypatch):
+    monkeypatch.setenv("NEXUS_TOKENS", TOKENS + ",adv=staff:adv:Kiran")
+    client.post("/api/simulate/reset", headers=H("root"))
+    d = client.get("/api/cases/C-1055/brief", headers=H("adv")).json()    # student shared neither words nor counselling note
+    couns = [e["text"] for e in d["evidence"] if e["dept"] == "Counselling" and e["by"] != "sys"]
+    words = [e["text"] for e in d["evidence"] if e["by"] == "s" and e["type"] not in ("vyes", "vno")]
+    assert all(t.startswith("Counselling record:") for t in couns)
+    assert words and all("withheld" in t for t in words)

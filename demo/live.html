@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEXUS with ECHO: live console</title>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#1b2234;--mut:#5b6579;--line:#e1e5ee;--brand:#3552c9;--soft:#e8edfc;--bad:#c0392b;--badbg:#fdecea;--warn:#b7791f;--warnbg:#fff4de;--ok:#217a4f;--okbg:#e5f5ec}
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1b2234;--mut:#5b6579;--line:#e1e5ee;--brand:#3552c9;--soft:#e8edfc;--bad:#c0392b;--badbg:#fdecea;--warn:#8a5a0a;--warnbg:#fff4de;--ok:#217a4f;--okbg:#e5f5ec}
 @media(prefers-color-scheme:dark){:root{--bg:#11151e;--card:#1a2030;--ink:#e8ecf6;--mut:#a2adc4;--line:#2b3347;--brand:#8aa2ff;--soft:#222c4d;--bad:#ff8f84;--badbg:#3b1e1e;--warn:#e8b44f;--warnbg:#3a2c14;--ok:#58c88f;--okbg:#173326}}
+a{color:var(--brand)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 header h1{font-size:18px;margin:0;margin-right:auto}header h1 small{color:var(--mut);font-weight:400;font-size:13px;margin-left:8px}
@@ -33,6 +34,7 @@ main{padding:18px 20px 60px;max-width:1200px;margin:0 auto}
 .banner{padding:10px 14px;border-radius:10px;margin-bottom:14px;background:var(--warnbg);color:var(--warn);font-weight:600}
 .banner.ok{background:var(--okbg);color:var(--ok)}.banner.bad{background:var(--badbg);color:var(--bad)}
 label.cb{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+@media(prefers-color-scheme:dark){button{color:#0b1020}button.sec{color:var(--brand)}button.bad{color:var(--bad)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -43,8 +45,8 @@ label.cb{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
   <label class="small mut">Staff token <input id="tok" type="password" size="16" placeholder="not needed in open demo" autocomplete="off" aria-label="Staff token"></label>
   <button id="connect">Connect</button>
 </header>
-<nav class="tabs" role="tablist">
-  <button data-tab="dash" class="on">Dashboard</button><button data-tab="cases">Cases</button>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="dash" class="on" aria-current="page">Dashboard</button><button data-tab="cases">Cases</button>
   <button data-tab="intake">Student intake</button><button data-tab="track">Student tracker</button>
 </nav>
 <main>
@@ -251,7 +253,7 @@ async function checkin(id, tk, helped) { await call("/api/track/" + encodeURICom
 $("#tgo").onclick = safe(track);
 
 /* ---------- tabs and start ---------- */
-function tab(name) { document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name)); ["dash", "cases", "intake", "track"].forEach((t) => ($("#t-" + t).hidden = t !== name)); }
+function tab(name) { document.querySelectorAll("nav.tabs button").forEach((b) => { b.classList.toggle("on", b.dataset.tab === name); if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); ["dash", "cases", "intake", "track"].forEach((t) => ($("#t-" + t).hidden = t !== name)); }
 document.querySelectorAll("nav.tabs button").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 $("#connect").onclick = safe(connect);
 try { $("#api").value = sessionStorage.getItem("nexus_api") || ""; } catch {}

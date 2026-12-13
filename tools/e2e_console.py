@@ -99,6 +99,29 @@ def main() -> int:
             expect(pg.locator("#detail")).to_contain_text("Failing")
             assert pg.evaluate("window.__pwn") is None, "script ran from student-supplied text"
             assert pg.locator("#detail img, #list img").count() == 0, "student text was rendered as HTML"
+            # accessibility: WCAG 2.x A/AA, every tab, light and dark (needs axe-core; CI sets NEXUS_AXE_JS)
+            axe_path = os.environ.get("NEXUS_AXE_JS")
+            if axe_path:
+                axe = pathlib.Path(axe_path).read_text(encoding="utf-8")
+                bad = []
+                for scheme in ("light", "dark"):
+                    ap = b.new_page(viewport={"width": 1280, "height": 900}, color_scheme=scheme)
+                    ap.goto(base + "/app/live.html")
+                    expect(ap.locator("#tiles")).to_contain_text("Failing")
+                    ap.click("nav.tabs button[data-tab=cases]")
+                    ap.fill("#q", "C-1042")
+                    ap.click("#list .item")
+                    ap.click("#bgo")
+                    expect(ap.locator("#brief")).to_contain_text("Built from rules")
+                    for tabname in ("dash", "cases", "intake", "track"):
+                        ap.click(f"nav.tabs button[data-tab={tabname}]")
+                        ap.evaluate(axe)
+                        res = ap.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']})")
+                        bad += [f"{scheme}/{tabname}: {v['id']} {[n['target'] for n in v['nodes']][:3]}" for v in res["violations"]]
+                    ap.close()
+                assert not bad, bad
+            else:
+                print("accessibility check skipped (set NEXUS_AXE_JS to axe.min.js to run it)")
             errors = [e for e in errors if "404 (Not Found)" not in e]   # the wrong-token check is a deliberate 404
             assert not errors, errors
             b.close()

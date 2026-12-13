@@ -122,8 +122,8 @@ var EchoCore = (function () {
 
         if (st !== 'verifying') {
             an = last(filter(ev, function (e) { return MEANINGFUL[e.t] || e.t === 'ref' || e.t === 'sub'; }));
-            gap = day - an.d;
-            if (gap > STALL_DAYS[u]) {
+            gap = an ? day - an.d : 0;      // no action recorded at all: nothing to measure a stall from
+            if (an && gap > STALL_DAYS[u]) {
                 F.push({ k: 'stall', w: 15 + Math.min(20, gap * 2), h: 'No progress for ' + gap + ' days',
                     x: 'Last real action was ' + ago(gap) + '. The limit for ' + URGENCY[u] + ' urgency is ' + STALL_DAYS[u] + ' day(s).' });
             }

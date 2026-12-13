@@ -47,7 +47,7 @@ Full column list: [`servicenow/schema/tables.json`](../servicenow/schema/tables.
 | `chain` | 25 | 3+ referrals, no support delivered, no loop, not owned |
 | `close` | 25 | The referral system recorded "complete" and no support event is at or after it; not owned |
 | `vno` | 45 | The student's latest verdict is "not helped", at or after the last support, and no owner assigned since |
-| `stall` | 15 + 2×days late (max 35) | Days since the last meaningful event (ack, outreach, appointment, support, owner, context, referral, request) exceeds the limit: critical 1, high 2, medium 4, low 7. Not evaluated while waiting for the student's check-in |
+| `stall` | 15 + 2 per day since the last action (max 35) | Days since the last meaningful event (ack, outreach, appointment, support, owner, context, referral, request) exceeds the limit: critical 1, high 2, medium 4, low 7. Not evaluated while waiting for the student's check-in |
 | `unver` | 12 / 10 | Support recorded and no check-in sent after 2 days / check-in sent and unanswered for 4 days |
 | `silent` | 30 high or critical, 20 otherwise | The student's last message is older than the last handoff, and there has been no handoff or staff outreach for 3 days (2 if critical) |
 | `retell` | 10 + 5 per repeat | Student messages to *different* departments share ≥ 30% of their keywords (cosine on stemmed, stop-worded tokens, with romanised Hindi normalised: *neend* → sleep, *pareshan* → stress), and neither context was shared nor an owner assigned afterwards |

@@ -482,7 +482,7 @@ const toks=s=>new Set(s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filt
 function sim(a,b){const A=toks(a),B=toks(b);let n=0;A.forEach(w=>B.has(w)&&n++);return A.size&&B.size?n/Math.sqrt(A.size*B.size):0}
 
 function detect(c){
- const E=seen(c),st=status(c),F=[];if(st==='resolved')return F;
+ const E=seen(c),st=status(c),F=[];if(st==='resolved'||!E.length)return F;
  const refs=E.filter(e=>e.t==='ref'),lr=refs.at(-1),escs=E.filter(e=>e.t==='esc'),le=escs.at(-1);
  const owned=!!le&&(!lr||le.d>=lr.d);const p=path(c);const hasSup=E.some(e=>e.t==='sup');
  if(!owned){
@@ -495,8 +495,8 @@ function detect(c){
  const ls=last(E,'sup'),vn=last(E,'vno');
  if(vn&&(!ls||vn.d>=ls.d)&&!(le&&le.d>=vn.d))F.push({k:'vno',w:45,h:"Student says the help didn't work",x:'The student answered “no” when asked if they got the help they needed.'});
  if(st!=='verifying'){
-  const an=E.filter(e=>MEAN.has(e.t)||e.t==='ref'||e.t==='sub').at(-1);const g=S.day-an.d;
-  if(g>THR[c.u])F.push({k:'stall',w:15+Math.min(20,g*2),h:`No progress for ${g} days`,x:`Last real action was on ${fmt(an.d)}. The limit for ${URG[c.u]} urgency is ${THR[c.u]} day${THR[c.u]>1?'s':''}.`});
+  const an=E.filter(e=>MEAN.has(e.t)||e.t==='ref'||e.t==='sub').at(-1);const g=an?S.day-an.d:0;
+  if(an&&g>THR[c.u])F.push({k:'stall',w:15+Math.min(20,g*2),h:`No progress for ${g} days`,x:`Last real action was on ${fmt(an.d)}. The limit for ${URG[c.u]} urgency is ${THR[c.u]} day${THR[c.u]>1?'s':''}.`});
  }else{
   const vs=E.filter(e=>e.t==='vsent'&&e.d>=ls.d).at(-1);
   if(!vs&&S.day-ls.d>=2)F.push({k:'unver',w:12,h:'Help recorded, never checked',x:`${dn(ls.dep)} recorded support on ${fmt(ls.d)}. Nobody has asked the student if it worked.`});
