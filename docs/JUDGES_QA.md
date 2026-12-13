@@ -38,6 +38,9 @@ We audited it hard and published the result: `docs/AUDIT.md`. Differential fuzzi
 **Who can see what?**
 Staff see only journeys that passed through their own department. Counselling records are hidden from other departments unless the student agreed, and so are the student's own words. Case managers see everything, because they own the outcome. Students see their own case's stage and next step through a private link: never scores or flags. Every action is in an audit log. The same rules are in the API and in the ServiceNow ACLs.
 
+**Where does AI actually help, and can it go wrong?**
+Three places: Understand (free text to a structured request), Explain (a brief that links every finding to the events behind it), and wording of the message to the student. The model never decides who is flagged, the score or the next action: those are deterministic and fuzz-tested. It only rewords, sees a numbered fact list with counselling notes and unconsented words masked, and its answer is discarded if it cites a number or department that is not in the facts. Critical cases are never model-written. It is off by default and the demo works with no network. Honest limit: tested with a fake model, so real wording quality is unmeasured.
+
 **Is this only for universities?**
 No. The pattern is work handed between teams, where each team closes its own piece and nobody checks the outcome. The same detectors apply to HR onboarding, customer escalations, IT incident reassignment and healthcare referrals. Starting with students is a choice: the human cost of a lost referral is clearest there.
 

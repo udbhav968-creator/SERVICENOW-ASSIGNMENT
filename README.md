@@ -34,6 +34,7 @@ Existing tools measure **activity**: a referral was sent, a ticket was closed. N
 | **1. Understand** | Turn a student's own words into a structured request: category, urgency, needs, a safety flag, and who should act first. Uses Claude only when the student consents, and only after phone numbers, emails, Aadhaar, PAN, roll and passport numbers are removed by pattern matching. Otherwise deterministic rules, which also know a small set of common romanised Hindi words | `backend/nexus/intake.py`, Flow 1, Virtual Agent |
 | **2. Connect** | Move the case between departments with a **context passport**. The student decides what is shared, and ACLs enforce it | `servicenow/acls/`, the API's consent rules, Flow 2 |
 | **3. Orchestrate** | Pick the next best action from urgency, days waiting, department load and what was already tried. Case managers get a queue that respects how many cases they can actually hold | `orchestrate.py`, `EchoCore.nextAction`, Flow 3 |
+| **Explain** | A plain-language brief for any journey: a short story, each ECHO finding linked to the exact events that triggered it, a recommended next step and a draft message to the student (`GET /api/cases/{id}/brief`). Built from fixed templates by default. With `NEXUS_AI_BRIEFS=1` and an API key, Claude may reword the story and message only: it sees a numbered, consent-filtered, redacted fact list (never counselling notes), and its answer is thrown away in favour of the templates if it cites a number or department that is not in the facts. Critical cases are never model-written. `GET /api/insights` shows where journeys fail (hotspot departments, common handoffs), with no model involved | `backend/nexus/ai.py` |
 | **4. Verify (ECHO)** | Watch the whole journey, ask the student whether help arrived, and flag failures to a human case manager | `echo.py`, `EchoCore.js`, `EchoService.js`, Flow 4 |
 
 ### The ten ECHO detectors
@@ -101,6 +102,7 @@ export NEXUS_TOKENS="cm-secret=case_manager::Priya,fin-secret=staff:fin:Ravi,adm
 export NEXUS_DB=nexus.db                 # SQLite file; state survives restarts
 export NEXUS_CORS_ORIGINS=https://your-portal.example   # default allows any origin
 export ANTHROPIC_API_KEY=...             # optional: Claude for intake, only when the student consents
+export NEXUS_AI_BRIEFS=1                 # optional: let Claude reword case briefs (off by default)
 ```
 
 * **Roles:** staff see only the journeys that passed through their own department. Case managers see everything and act. Admins run the simulation and the ServiceNow sync. Students use a private tracking token, sent in the `X-Track-Token` header (or `?token=`, which is less private because URLs end up in logs), to see who has their case and to answer "did you get help?".
@@ -133,7 +135,7 @@ tools/make_crafted_fixture.py ──────────────► 11 e
 Be straight about this when presenting:
 
 * The ServiceNow scripts run against a **mock** of the platform's server APIs, not a live instance. Platform behaviour we rely on was checked against ServiceNow documentation where possible; [`docs/AUDIT.md`](docs/AUDIT.md) lists what was confirmed and what was not. [`servicenow/sdk-app/`](servicenow/sdk-app/README.md) installs it on a free developer instance and runs a live check.
-* The Claude intake path is tested with a fake client, not a live API call.
+* The Claude intake path and the Claude case brief are tested with a fake client, not a live API call. Their safeguards (consent masking, redaction, grounding check, fallback) are tested; the quality of real model wording has not been measured.
 * All data is synthetic, including the evaluation benchmark. The detector thresholds are defaults, not tuned on real cases. Run the [survey](docs/SURVEY.md) to get real evidence of the problem.
 
 ## Repo map

@@ -11,7 +11,7 @@ That last point matters. This is a self-audit, not an independent review. To com
 | Findings | **16**: 6 privacy and security issues (A-1, A-3 to A-7), 6 correctness bugs (A-2, A-8 to A-10, A-14, A-16), 4 quality issues (A-11 to A-13, A-15). IDs match the regression test names and the audit commit messages. A-14 to A-16 came from a second pass on the install path |
 | Fixed | All 16; all but A-4 with a regression test or an automated check in CI |
 | Still unverified | Behaviour on a live ServiceNow instance; ECHO's accuracy on real students. See [What is still unverified](#what-is-still-unverified) |
-| Test state at audit end | 99 Python tests (97% line coverage), 28 Node tests, differential fuzzing on every build, lint clean, no known dependency vulnerabilities, no WCAG A/AA violations found by axe-core |
+| Test state at audit end (before the Explain/AI-brief feature was added) | 99 Python tests (97% line coverage), 28 Node tests, differential fuzzing on every build, lint clean, no known dependency vulnerabilities, no WCAG A/AA violations found by axe-core |
 
 ## Method
 
@@ -79,6 +79,7 @@ Also found and fixed during the audit:
 
 Say these out loud when presenting:
 
+0. **The AI brief has only run against a fake model client.** `nexus/ai.py` is tested for what it must never do (send counselling notes or unconsented words, accept invented numbers or departments, write to a critical case, fail when the model fails). How good real Claude wording is, and how often the grounding check rejects it, are unmeasured. It was added after the audit; it is covered by `backend/tests/test_ai.py` but was not part of the 16 findings.
 1. **No live instance.** Every ServiceNow script has run only against `servicenow/tests/glide_mock.js`, a small imitation written by the same author. A mock proves our logic and our use of the APIs, not ServiceNow's behaviour. `servicenow/sdk-app` installs the app with the official SDK and runs a live check (`npm run verify`); until someone runs it on an instance, this stays unverified. The SDK project itself was written from the SDK 4.15.0 documentation; it is compiled by CI (`servicenow-sdk-build`), not by the author.
 2. **No real students.** The 960-journey benchmark is synthetic and labelled by our own definition of failure. Its precision and recall figures are regression guards, not evidence of real-world accuracy. The loop detector's 63% precision there is the clearest sign of what needs tuning first.
 3. **Fairness is simulated.** One synthetic behaviour (slower replies) was tested. Real differences between student groups could be different and larger.

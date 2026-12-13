@@ -12,6 +12,7 @@ Configuration (environment)
   NEXUS_CM_COUNT    case managers on duty (default 3)
   NEXUS_CM_CAPACITY open cases one case manager can own (default 8)
   ANTHROPIC_API_KEY optional: Claude for the Understand step, only with the student's consent
+  NEXUS_AI_BRIEFS  "1" (with a key): let Claude reword case briefs; off by default, rules otherwise
   SN_*              ServiceNow connection, see nexus/servicenow.py
 """
 from __future__ import annotations
@@ -30,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .auth import Principal, current_principal, mode, require
+from .ai import brief as ai_brief, insights as ai_insights
 from .echo import assess, current_department, journey_path, seen, status
 from .intake import understand
 from .model import DEPARTMENTS as D, DETECTORS, Case, Event, dept_name
@@ -133,6 +135,27 @@ def list_cases(level: Literal["failing", "risk", "ok", "resolved"] | None = None
 @app.get("/api/cases/{case_id}")
 def get_case(case_id: str, p: Principal = Depends(current_principal)):
     return _detail(p, _case_or_404(p, case_id))
+
+
+@app.get("/api/cases/{case_id}/brief")
+def case_brief(case_id: str, p: Principal = Depends(current_principal)):
+    """Plain-language story, evidence-linked reasons and a draft message for this journey. Rule-based by
+    default; reworded by Claude only when NEXUS_AI_BRIEFS=1 and a key is set (see nexus/ai.py for the safeguards)."""
+    c = _case_or_404(p, case_id)
+    A = _assessments()
+    a = next(x for x in A if x.case.id == c.id)
+    out = ai_brief(c, a, next_best_action(a, A, store.day), store.day)
+    # The model only ever saw the masked facts; the person asking sees what their own role may see.
+    out["evidence"] = [{**e, "text": _visible_text(p, c, ev)} for e, ev in zip(out["evidence"], seen(c, store.day), strict=True)]
+    store.audit(p.name, p.role, "brief", c.id, f"engine={out['engine']}")
+    return out
+
+
+@app.get("/api/insights")
+def insights(p: Principal = Depends(current_principal)):
+    """Where the system is failing students: hotspot departments, common handoffs, findings by type."""
+    require(p, "case_manager")
+    return ai_insights(_assessments(), store.day)
 
 
 class ActionBody(BaseModel):
