@@ -92,3 +92,9 @@ def test_prompt_injection_cannot_route_to_staff_only_queues_or_hide_safety():
     assert seen["p"].count('"""') == 2 and "</student>" not in seen["p"]     # cannot close the data fence
     assert r["engine"] == "rules"                       # model output routed to 'dos' was rejected
     assert r["urgency"] == 4 and r["safety"] and r["route"][0]["dept"] == "cou"
+
+
+def test_hinglish_intake_is_routed_and_urgent():
+    r = understand_rules("Meri scholarship abhi tak nahi aayi aur fees ki last date kal hai. Bahut tension ho rahi hai, neend nahi aati.")
+    assert [x["dept"] for x in r["route"]] == ["fin", "cou"] and r["urgency"] == 3
+    assert understand_rules("I will check my calendar")["urgency"] < 3     # 'kal' only as a whole word

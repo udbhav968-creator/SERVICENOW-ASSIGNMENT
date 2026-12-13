@@ -12,7 +12,7 @@ Treat a student's support journey as an **append-only event trail**, and run sma
                      departments act ──► new events ───────────┤
                                                                ▼
                                           ┌───────────────────────────────────────┐
-                    on every insert  ───► │  ECHO (EchoCore): 8 detectors + score │ ◄─── daily scan
+                    on every insert  ───► │  ECHO (EchoCore): 10 detectors, score │ ◄─── daily scan
                     (business rule)       └──────────┬────────────────────────────┘      (time-based: silence,
                                                      ▼                                    stalls)
                                      x_nexus_echo_flag  +  echo_score / echo_level on the case
@@ -50,7 +50,11 @@ Full column list: [`servicenow/schema/tables.json`](../servicenow/schema/tables.
 | `stall` | 15 + 2×days late (max 35) | Days since the last meaningful event (ack, outreach, appointment, support, owner, context, referral, request) exceeds the limit: critical 1, high 2, medium 4, low 7. Not evaluated while waiting for the student's check-in |
 | `unver` | 12 / 10 | Support recorded and no check-in sent after 2 days / check-in sent and unanswered for 4 days |
 | `silent` | 30 high or critical, 20 otherwise | The student's last message is older than the last handoff, and there has been no handoff or staff outreach for 3 days (2 if critical) |
-| `retell` | 10 + 5 per repeat | Student messages to *different* departments share ≥ 30% of their keywords (cosine on stemmed, stop-worded tokens), and context was not shared afterwards |
+| `retell` | 10 + 5 per repeat | Student messages to *different* departments share ≥ 30% of their keywords (cosine on stemmed, stop-worded tokens, with romanised Hindi normalised: *neend* → sleep, *pareshan* → stress), and neither context was shared nor an owner assigned afterwards |
+| `drift` | 20 + 1 per day late (max 35) | No support at all since the first request for longer than 3 days (critical), 7 (high), 14 (medium) or 21 (low), and not owned. Catches journeys that keep moving (so never "stall") but never arrive |
+| `quiet` | 8 | Same condition as `silent`, but the student's last message sounded resolved ("thanks", "sorted", "ho gaya"). The next best action is a check-in, not a chase |
+
+**Status.** *Resolved* when the student's latest verdict after the last support is "yes", or, if no support was ever recorded, when the student said "yes" anyway (they sorted it themselves). *Verifying* when support was recorded and the student has not answered. Otherwise *open*.
 
 **Score** = sum of weights × urgency multiplier (low 0.8, medium 1.0, high 1.2, critical 1.4), capped at 100. **Level**: 60+ failing, 25-59 at risk, below 25 on track. A journey the student confirmed is *resolved* and carries no flags.
 
@@ -65,19 +69,37 @@ A fixed priority order, so the recommendation is predictable and auditable:
 1. `vno` → reopen with one named case manager
 2. `loop`, `chain`, `close` → one owner and a joint meeting with every department involved
 3. `silent` → welfare call/SMS if urgency is high or critical, otherwise a nudge with a booked slot
-4. `stall` → escalate to the department lead with a 24-hour deadline, citing that department's load and usual reply time
-5. `retell` → share the context passport
-6. verifying → ask the student whether it worked
+4. `quiet` → a check-in: "did that sort it?"
+5. `stall`, `drift` → escalate to the department lead with a 24-hour deadline, citing that department's load and usual reply time
+6. `retell` → share the context passport
+7. verifying → ask the student whether it worked
+
+**Capacity.** Case managers can only own so many journeys. `case_manager_queue` ranks flagged journeys (failing first, then score, urgency, age) and fills the free slots. Failing journeys that do not fit are reported as **overflow** (a staffing problem a human must see), and at-risk journeys that do not fit are **deferred** to the department lead for a day. Nothing is silently dropped.
 
 ## Verify: closing the loop
 
 Support being *recorded* is not the same as the student being *helped*. One day after support is recorded, the student is asked. A "yes" closes the case. A "no" raises the strongest flag. Silence raises `unver` after four days. This is what turns "ticket closed" into "outcome confirmed".
+
+## The API as a real service
+
+| Concern | How |
+|---|---|
+| Persistence | SQLite (`NEXUS_DB`): cases as JSON documents, verdicts, tracking-token hashes, audit log. State survives restarts |
+| Access | Bearer tokens per role (`NEXUS_TOKENS`). **Staff** see only journeys that passed through their department, and get the same 404 for "missing" and "not yours". **Case managers** see and act on everything. **Admins** run simulation and sync |
+| Students | A private tracking token per case, issued once at intake and stored only as a hash. `/api/track` shows stage, owner, next step and departments seen; never scores or flags. `/checkin` records yes/no |
+| Audit | Every action, verdict, intake, check-in, sync and reset, with actor and role |
+| Learning | Verdicts on flags (`confirmed` / `false_positive`) become training rows; `/api/learned-weights` re-fits weights once 20 cases are judged |
+
+## Days and time zones
+
+ECHO counts **calendar days on the local date**. In ServiceNow, `EchoService` uses `GlideDateTime.getLocalDate()` in the time zone of the user the job runs as, so run the scheduled job as a user set to the university's zone. Without this, an event at 00:30 IST (19:00 UTC the day before) would count on the wrong day: the test suite checks exactly that case.
 
 ## Consent and safety
 
 * **Context passport**: structured summary and urgency, plus the departments seen and actions taken, always travel with the case. The student's own words travel only with `consent_words`. A counselling note travels only with `consent_counselling`.
 * Enforced twice: the API returns "message withheld" text, and the ServiceNow ACLs (`servicenow/acls/`) hide the same fields from staff.
 * **Safety override**: any self-harm language sets urgency to critical, puts Counselling first and shows 112 and Tele-MANAS 14416. It runs after the model, so no model output can lower it.
+* **Before any model call**: the student must have opted in (`consent_ai`); phone, email, Aadhaar, PAN, roll and passport numbers are replaced with placeholders; the text is fenced as data and the prompt says to ignore instructions inside it; output is validated, and a route to a staff-only queue (`dos`) is rejected.
 * ECHO never contacts the student about a flag. Only humans act on flags.
 
 ## Three implementations, one behaviour
@@ -92,7 +114,7 @@ Support being *recorded* is not the same as the student being *helped*. One day 
 
 ## Known limits
 
-* Thresholds are defaults, not tuned. The flag verdicts (`false_positive` vs resolved) are the data to tune them.
-* Keyword similarity misses paraphrase and non-English text.
+* Thresholds are defaults, tuned only on a synthetic benchmark ([EVALUATION.md](EVALUATION.md)). The evaluation shows the loop detector is the noisiest (legitimate approval round trips); real verdicts should tune it first.
+* Keyword similarity misses paraphrase, and handles romanised Hindi only through a small dictionary; Devanagari and other scripts are not matched.
 * Day granularity: a critical case waiting 20 hours is not yet "1 day late". Fine for a university; a hospital would want hours.
 * The simulated "would the student say yes?" flag (`out`) exists only in the demo and the fake instance. In production the student answers.

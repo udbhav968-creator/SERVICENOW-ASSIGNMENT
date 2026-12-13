@@ -16,8 +16,9 @@ from typing import Any
 from .model import DEPARTMENTS as D, STALL_DAYS, URGENCY_LABEL
 
 KEYWORDS = {
-    "fin": ["fee", "fees", "scholarship", "pay", "money", "loan", "bursary", "fund", "afford"],
-    "cou": ["stress", "stressed", "anxious", "anxiety", "sleep", "slept", "depressed", "lonely", "overwhelm", "panic", "sad", "pointless", "homesick", "low"],
+    "fin": ["fee", "fees", "scholarship", "pay", "money", "loan", "bursary", "fund", "afford", "paise"],
+    "cou": ["stress", "stressed", "anxious", "anxiety", "sleep", "slept", "depressed", "lonely", "overwhelm", "panic", "sad", "pointless", "homesick", "low",
+            "tension", "pareshan", "neend", "akela"],
     "adv": ["course", "class", "grade", "falling behind", "credit", "attendance", "advisor", "failed", "elective"],
     "reg": ["registration", "transcript", "hall ticket", "certificate", "marks card", "records", "enrolment"],
     "dis": ["disability", "impairment", "extra time", "reader", "note-taker", "scribe", "hearing", "visual", "dyslexia"],
@@ -28,7 +29,7 @@ KEYWORDS = {
 CATEGORY = {"fin": "Fees and funding", "cou": "Wellbeing", "adv": "Academic progress", "reg": "Records and registration",
             "dis": "Exam accommodation", "hou": "Accommodation", "int": "Visa and immigration", "car": "Careers and internships"}
 SAFETY_PHRASES = ["suicid", "kill myself", "end my life", "self harm", "self-harm", "hurt myself", "want to die", "no reason to live"]
-URGENT_RE = re.compile(r"deadline|tomorrow|monday|this week|two weeks|evict|haven't slept|can't sleep|exam")
+URGENT_RE = re.compile(r"deadline|tomorrow|monday|this week|two weeks|evict|haven't slept|can't sleep|exam|last date|\bkal\b|neend nahi")
 EMERGENCY = {"emergency": "112", "tele_manas": "14416"}
 
 # Personal identifiers removed before any text leaves for an external model.

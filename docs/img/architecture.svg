@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8f7aa8"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker>
+  </defs>
+  <rect width="1000" height="560" rx="18" fill="#1a0f1f"/>
+  <text x="40" y="52" fill="#f8eff6" font-size="26" font-weight="600">NEXUS with ECHO</text>
+  <text x="40" y="78" fill="#c2b1cc" font-size="15">Four layers over one append-only event trail. Detection runs inside ServiceNow; humans act on every flag.</text>
+
+  <!-- student -->
+  <rect x="40" y="120" width="150" height="70" rx="14" fill="#2e1c36" stroke="#43304d"/>
+  <text x="115" y="150" fill="#f8eff6" font-size="16" font-weight="600" text-anchor="middle">Student</text>
+  <text x="115" y="172" fill="#c2b1cc" font-size="13" text-anchor="middle">portal · chat · email</text>
+
+  <!-- layers -->
+  <g font-size="13">
+    <rect x="240" y="110" width="170" height="90" rx="14" fill="#24152b" stroke="#8f7aa8"/>
+    <text x="325" y="136" fill="#ff8fa3" font-size="15" font-weight="600" text-anchor="middle">1 Understand</text>
+    <text x="325" y="158" fill="#c2b1cc" text-anchor="middle">Claude (with consent,</text>
+    <text x="325" y="176" fill="#c2b1cc" text-anchor="middle">PII redacted) or rules</text>
+
+    <rect x="440" y="110" width="170" height="90" rx="14" fill="#24152b" stroke="#8f7aa8"/>
+    <text x="525" y="136" fill="#ff8fa3" font-size="15" font-weight="600" text-anchor="middle">2 Connect</text>
+    <text x="525" y="158" fill="#c2b1cc" text-anchor="middle">context passport,</text>
+    <text x="525" y="176" fill="#c2b1cc" text-anchor="middle">consent enforced by ACLs</text>
+
+    <rect x="640" y="110" width="150" height="90" rx="14" fill="#24152b" stroke="#8f7aa8"/>
+    <text x="715" y="136" fill="#ff8fa3" font-size="15" font-weight="600" text-anchor="middle">3 Orchestrate</text>
+    <text x="715" y="158" fill="#c2b1cc" text-anchor="middle">next best action,</text>
+    <text x="715" y="176" fill="#c2b1cc" text-anchor="middle">capacity-aware queue</text>
+
+    <rect x="820" y="110" width="140" height="90" rx="14" fill="#24152b" stroke="#ff8fa3" stroke-width="2"/>
+    <text x="890" y="136" fill="#ff8fa3" font-size="15" font-weight="600" text-anchor="middle">4 Verify</text>
+    <text x="890" y="158" fill="#c2b1cc" text-anchor="middle">"Did you get</text>
+    <text x="890" y="176" fill="#c2b1cc" text-anchor="middle">the help?"</text>
+  </g>
+  <line x1="190" y1="155" x2="236" y2="155" stroke="#8f7aa8" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="410" y1="155" x2="436" y2="155" stroke="#8f7aa8" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="610" y1="155" x2="636" y2="155" stroke="#8f7aa8" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="790" y1="155" x2="816" y2="155" stroke="#8f7aa8" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <!-- event trail -->
+  <rect x="240" y="250" width="720" height="64" rx="14" fill="#2e1c36" stroke="#43304d"/>
+  <text x="600" y="276" fill="#f8eff6" font-size="15" font-weight="600" text-anchor="middle">Event trail (append-only audit log) · x_nexus_case_event</text>
+  <text x="600" y="298" fill="#c2b1cc" font-size="13" text-anchor="middle">asked · referred · acknowledged · student wrote · support given · check-in · yes / no · owner assigned</text>
+  <line x1="325" y1="200" x2="325" y2="246" stroke="#8f7aa8" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="525" y1="200" x2="525" y2="246" stroke="#8f7aa8" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="715" y1="200" x2="715" y2="246" stroke="#8f7aa8" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="890" y1="200" x2="890" y2="246" stroke="#8f7aa8" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- ECHO -->
+  <rect x="240" y="360" width="440" height="110" rx="14" fill="#24152b" stroke="#ff8fa3" stroke-width="2"/>
+  <text x="460" y="390" fill="#ff8fa3" font-size="17" font-weight="600" text-anchor="middle">ECHO detectors (EchoCore, inside the instance)</text>
+  <text x="460" y="414" fill="#f8eff6" font-size="13" text-anchor="middle">loop · long chain · false completion · stall · drifting · went quiet</text>
+  <text x="460" y="434" fill="#f8eff6" font-size="13" text-anchor="middle">possibly sorted · told the same story · help didn't work · unverified</text>
+  <text x="460" y="456" fill="#c2b1cc" font-size="13" text-anchor="middle">on every new event, plus a daily scan for silences</text>
+  <line x1="460" y1="314" x2="460" y2="356" stroke="#8f7aa8" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <rect x="720" y="360" width="240" height="110" rx="14" fill="#2e1c36" stroke="#43304d"/>
+  <text x="840" y="390" fill="#f8eff6" font-size="16" font-weight="600" text-anchor="middle">Case manager</text>
+  <text x="840" y="414" fill="#c2b1cc" font-size="13" text-anchor="middle">flag + reason + next action</text>
+  <text x="840" y="434" fill="#c2b1cc" font-size="13" text-anchor="middle">verdict: confirmed / false positive</text>
+  <text x="840" y="454" fill="#c2b1cc" font-size="13" text-anchor="middle">→ learned weights</text>
+  <line x1="680" y1="415" x2="716" y2="415" stroke="#ff8fa3" stroke-width="2.5" marker-end="url(#r)"/>
+  <path d="M840 360 C840 330 760 330 730 316" fill="none" stroke="#8f7aa8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+
+  <text x="40" y="515" fill="#c2b1cc" font-size="13">Same rules in three places, tested against one shared fixture: browser demo · Python service · ServiceNow Script Include.</text>
+  <text x="40" y="537" fill="#c2b1cc" font-size="13">Flags never go to students. A student's "no" at check-in raises the strongest flag within seconds.</text>
+</svg>

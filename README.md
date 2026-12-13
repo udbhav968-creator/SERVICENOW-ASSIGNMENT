@@ -2,105 +2,152 @@
 
 **No student lost. No referral forgotten.**
 
-A university support orchestration engine for the ServiceNow platform. NEXUS gets a student to the right help the first time. ECHO then checks that help actually arrived, and tells a human when it did not.
+A support orchestration engine for universities, built for the ServiceNow platform. NEXUS gets a student to the right help the first time. ECHO then checks that the help actually arrived, and tells a human when it did not.
 
-> A student asks for help, is referred to another department, and never receives it. The referral system says the job is done. ECHO is built to catch exactly that.
+> A student asks for help, is referred to another department, and never receives it. Every office closes its own ticket, so the referral system says the job is done. ECHO is built to catch exactly that.
+
+![Command center: 6 support journeys are failing right now](docs/img/command-center.png)
 
 | | |
 |---|---|
-| **Live demo** | [`demo/index.html`](demo/index.html): open it in a browser, no build step. 38 invented students, a simulated clock, click-through journeys |
-| **Engine** | [`backend/`](backend): Python, FastAPI, 54 tests |
-| **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, Flow Designer spec |
-| **Docs** | [`docs/`](docs): architecture, demo script, judge Q&A |
+| **Live demo** | [`demo/index.html`](demo/index.html): open it in a browser, no build step. 38 invented students, a simulated clock, journeys you can click through, a student view |
+| **Engine and API** | [`backend/`](backend): Python and FastAPI, with SQLite, role-based access, an evaluation harness and 82 tests |
+| **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, ATF, demo loader, flows and platform specs. 20 Node tests run them against a glide mock |
+| **Docs** | [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Positioning vs Process Mining](docs/POSITIONING.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Judge Q&A](docs/JUDGES_QA.md) · [Problem survey](docs/SURVEY.md) |
 
 ## The problem
 
-Every department can show it handled its part. Advising referred the student to Counselling, Counselling referred them to Financial Aid, Financial Aid referred them back to Advising, and the ticket in each system reads "complete". Nobody owns the outcome, the student has told the same story three times, and they have stopped replying.
+Advising refers the student to Counselling, Counselling refers them to Financial Aid, and Financial Aid sends them back to Advising. Every ticket reads "complete", yet nobody owns the outcome. The student has told the same story three times and has stopped replying.
 
-Existing tools measure **activity** (referral sent, ticket closed). Nothing measures **outcome** (did the student get help?). That is the gap.
+Existing tools measure **activity**: a referral was sent, a ticket was closed. Nothing measures the **outcome**: whether the student got help. NEXUS fills that gap.
 
-## What it does
+## How it works
+
+![Architecture](docs/img/architecture.svg)
 
 | Layer | Job | Where it lives |
 |---|---|---|
-| **1. Understand** | Turn a student's own words into a structured request: category, urgency, needs, safety flag, who should act first. Claude when a key is set, deterministic rules otherwise | `backend/nexus/intake.py`, Flow 1 |
-| **2. Connect** | Move the case between departments with a *context passport*: what is shared depends on what the student consented to | ACLs, Flow 2 |
-| **3. Orchestrate** | Pick the next best action from urgency, days waiting, department load and what was already tried | `backend/nexus/orchestrate.py`, Flow 3 |
-| **4. Verify (ECHO)** | Watch the whole journey, ask the student whether help arrived, flag failures to a human case manager | `echo.py`, `EchoCore.js`, Flow 4 |
+| **1. Understand** | Turn a student's own words into a structured request: category, urgency, needs, a safety flag, and who should act first. Uses Claude only when the student consents, and only after phone numbers, emails, Aadhaar, PAN and roll numbers are removed. Otherwise deterministic rules, which also understand Hinglish | `backend/nexus/intake.py`, Flow 1, Virtual Agent |
+| **2. Connect** | Move the case between departments with a **context passport**. The student decides what is shared, and ACLs enforce it | `servicenow/acls/`, the API's consent rules, Flow 2 |
+| **3. Orchestrate** | Pick the next best action from urgency, days waiting, department load and what was already tried. Case managers get a queue that respects how many cases they can actually hold | `orchestrate.py`, `EchoCore.nextAction`, Flow 3 |
+| **4. Verify (ECHO)** | Watch the whole journey, ask the student whether help arrived, and flag failures to a human case manager | `echo.py`, `EchoCore.js`, `EchoService.js`, Flow 4 |
 
-### The eight ECHO detectors
+### The ten ECHO detectors
 
-Circular referral · long referral chain · marked complete but nobody helped · stalled case (limit depends on urgency) · student went quiet after handoff · student retold the same story to different departments · student says the help didn't work · help recorded but never verified.
+| Detector | Fires when |
+|---|---|
+| Circular referral | A department appears twice in the journey and nobody owns the case |
+| Long referral chain | 3 or more handoffs and no support delivered |
+| False completion | The referral system said "complete" but no support was recorded |
+| Stalled | No meaningful staff action for longer than the urgency allows (1, 2, 4 or 7 days) |
+| Journey drifting | No support since the first request for 3, 7, 14 or 21 days. This catches journeys that keep moving but never arrive |
+| Went quiet | No reply from the student since the last handoff |
+| Possibly sorted | Went quiet, but the last message sounded resolved: check in rather than chase |
+| Told the same story | Near-identical messages to different departments (Hinglish-aware) |
+| Help didn't work | The student answered "no" at check-in |
+| Unverified | Support was recorded but nobody asked the student |
 
-Each one is a small, explainable rule over the event trail, not a black box. A case manager sees *why* a journey is flagged and can mark a flag as a false positive, which ECHO then respects. Details and exact thresholds: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Each detector is a small, explainable rule, not a black box. A case manager sees *why* a journey is flagged and can mark a flag as a false positive, which ECHO then respects permanently. Those verdicts are also training data: `/api/learned-weights` re-fits the weights from them. The exact rules are in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+<table><tr>
+<td><img src="docs/img/journey.png" alt="A journey map showing a circular referral"></td>
+<td><img src="docs/img/student-view.png" alt="The student's view: where is my case, did you get help"></td>
+</tr></table>
+
+## How well it works
+
+There is no public dataset of labelled student-support journeys, so [`nexus/evaluate.py`](backend/nexus/evaluate.py) generates 960 journeys from 16 scenario types (8 that truly failed, 8 that are fine, including tricky ones like a legitimate approval round trip) and scores ECHO like a classifier. Full report: [docs/EVALUATION.md](docs/EVALUATION.md).
+
+| | Precision | Recall | False-positive rate |
+|---|---|---|---|
+| Alert (failing) | 100% | 79% | 0% |
+| Watchlist (failing or at risk) | 86% | 99% | 16% |
+
+* Ping-pong referrals are alerted after a median of **3 days**, and a student going silent after a handoff after 2.
+* **Learning from verdicts:** on held-out journeys, F1 rises from **88%** with the hand-set weights to **96%** with learned weights.
+* **Fairness:** a simulated low-access cohort (students who reply days later) gets no more false alarms than others. The table is in the report, and CI fails if a gap above 10 points appears.
+* **What the evaluation found:** circular-referral flags are only 63% precise, because legitimate approval round trips look like loops. Those journeys reach the watchlist, never an alert. This is the first threshold to tune with real data.
+
+These numbers measure ECHO against our own definition of failure. They catch regressions and show which detectors are noisy. They are not evidence from real students.
 
 ## Run it
 
 ```bash
 # 1. The demo: just open it
-open demo/index.html            # or double-click it
+open demo/index.html                 # or double-click it
 
 # 2. The engine and API
 cd backend
 pip install -r requirements.txt
-python -m pytest -q             # 54 tests
-python -m nexus.cli             # what ECHO sees in the seeded data
-python -m nexus.sn_demo         # full ServiceNow round trip against an in-memory fake instance
-uvicorn nexus.api:app --reload  # http://localhost:8000/docs
+python -m pytest -q                  # 82 tests
+python -m nexus.cli                  # what ECHO sees in the demo data
+python -m nexus.evaluate             # precision, recall, fairness, learned weights
+python -m nexus.sn_demo              # ServiceNow round trip against an in-memory fake instance
+uvicorn nexus.api:app --reload       # http://localhost:8000/docs
 
-# 3. The ServiceNow-side engine
-node --test servicenow/tests/*.test.js
+# 3. The ServiceNow scripts
+node --test servicenow/tests/*.test.js   # 20 tests: parity, EchoService on a glide mock, ATF specs, loader
 ```
 
-Optional: `export ANTHROPIC_API_KEY=...` switches the Understand layer from rules to Claude. Set `NEXUS_MODEL` to choose the model. Without a key everything still works.
+**API configuration.** Without `NEXUS_TOKENS` the API runs in open demo mode. To turn on roles:
 
-Connect a real instance: set `SN_INSTANCE`, `SN_USER`, `SN_PASSWORD` (or `SN_TOKEN`), then `POST /api/servicenow/sync`. See [`servicenow/README.md`](servicenow/README.md).
+```bash
+export NEXUS_TOKENS="cm-secret=case_manager::Priya,fin-secret=staff:fin:Ravi,admin-secret=admin"
+export NEXUS_DB=nexus.db                 # SQLite file; state survives restarts
+export ANTHROPIC_API_KEY=...             # optional: Claude for intake, only when the student consents
+```
+
+* **Roles:** staff see only the journeys that passed through their own department. Case managers see everything and act. Admins run the simulation and the ServiceNow sync. Students use a private tracking link (`/api/track/{case}?token=...`) to see who has their case and to answer "did you get help?".
+* **Connect a ServiceNow instance:** set `SN_INSTANCE` and `SN_USER`/`SN_PASSWORD` (or `SN_TOKEN`), then `POST /api/servicenow/sync`. Alternatively, install the pack inside the instance: see [`servicenow/README.md`](servicenow/README.md).
 
 ## How it is verified
 
-The same detector rules exist in three places: the browser demo, the Python engine, and the ServiceNow Script Include. They are kept honest by one shared fixture:
+The same detector rules live in three places, and one shared fixture keeps them honest:
 
 ```
-demo/index.html  ──(tools/export_parity.py)──►  38 cases + what the demo computed for them
-                                                        │
-                    ┌───────────────────────────────────┼──────────────────────────┐
-                    ▼                                   ▼                          ▼
-        Python engine (pytest)           EchoCore.js (node --test)     ServiceNow connector round trip
-        same level, score, findings,     same level, score, findings   seed fake instance → scan → flags
-        path and next action, day 0 + 3                                match the demo
+demo/index.html ──(tools/export_parity.py)──► 38 cases + what the demo computed for them
+tools/make_crafted_fixture.py ──────────────► 11 edge cases (Hinglish, drift, "thanks, sorted"...)
+                                                      │
+          ┌───────────────────────────────────────────┼───────────────────────────────────┐
+          ▼                                           ▼                                   ▼
+ Python engine and API (pytest)        EchoCore.js and EchoService.js        ATF specs and in-instance loader
+ level, score, findings, path,         (node, on a glide mock)               (generated from the same fixtures,
+ next action: day 0 and day 3          same results, same explanations        run on the glide mock in CI)
 ```
 
-* **54 Python tests**: every detector, scoring boundaries, consent, intake (including a safety override that no model output can bypass), the API, and the connector against a fake ServiceNow Table API (pagination, auth, idempotent re-runs, false-positive handling, recurrence).
-* **5 Node tests** for the ServiceNow-side engine.
-* Changing a threshold in one place without the others fails a test.
+* **82 Python tests:** every detector, scoring boundaries, consent and roles, the student tracker, the capacity queue, the audit log, persistence across restarts, PII redaction, prompt-injection resistance, the connector against a fake Table API (pagination, auth, idempotence, false positives, recurrence), and quality gates on the evaluation.
+* **20 Node tests:** the real `EchoService.js`, unmodified, scans the 38 demo cases on a glide mock and writes exactly the demo's results. It also covers the local-date (IST) fix, race-safe inserts, batched reads, and the generated ATF specs passing, including a check that they fail when the engine is wrong.
+* Key guarantees were checked by breaking them on purpose: thresholds, idempotence, consent masking, role limits and the timezone fix. Each break makes a test fail.
 
 ### What is not verified
 
 Be straight about this when presenting:
 
-* The ServiceNow scripts (`EchoService.js`, business rule, scheduled job, ACLs) are syntax-checked and their core logic is tested, but they have **not been run on a live instance**. `servicenow/README.md` has a 10-minute smoke test.
-* The Claude intake path is tested with an injected fake client, not a live API call.
-* All data is synthetic. Detector thresholds are reasonable defaults, not tuned on real cases; the false-positive feedback loop is how they would be.
+* The ServiceNow scripts run against a **mock** of the platform's server APIs, not a live instance. [`servicenow/README.md`](servicenow/README.md) has a 10-minute smoke test on a free developer instance.
+* The Claude intake path is tested with a fake client, not a live API call.
+* All data is synthetic, including the evaluation benchmark. The detector thresholds are defaults, not tuned on real cases. Run the [survey](docs/SURVEY.md) to get real evidence of the problem.
 
 ## Repo map
 
 ```
-demo/                 single-file interactive prototype (the pitch)
-backend/nexus/        echo.py  orchestrate.py  intake.py  simulate.py  api.py
-                      servicenow.py  fake_servicenow.py  sn_demo.py  cli.py
-backend/tests/        54 tests + fixtures exported from the demo
-servicenow/           schema, Script Includes, scheduled job, business rule, ACLs, flows
-docs/                 ARCHITECTURE  DEMO_SCRIPT  JUDGES_QA
-tools/                export_parity.py (regenerates the shared fixtures)
+demo/                  single-file interactive prototype (the pitch)
+backend/nexus/         echo.py  orchestrate.py  intake.py  simulate.py  evaluate.py
+                       api.py  auth.py  store.py  servicenow.py  fake_servicenow.py  sn_demo.py  cli.py
+backend/tests/         82 tests + fixtures exported from the demo
+servicenow/            schema  script_includes  scheduled_jobs  business_rules  acls  atf  seed
+                       flows  platform  tests (glide mock + 20 tests)
+docs/                  ARCHITECTURE  EVALUATION  POSITIONING  DEMO_SCRIPT  JUDGES_QA  SURVEY  img/
+tools/                 export_parity.py  make_crafted_fixture.py  make_servicenow_assets.py
 ```
 
-## Privacy by design
+## Privacy and safety by design
 
-* Flags go to a human case manager, never to the student, and nothing is automated at the student without a person in the loop.
-* The student chooses whether departments see their own words and whether counselling may share a note. Both are enforced by ACLs, not just by the UI.
-* Safety language at intake forces critical urgency and shows 112 and Tele-MANAS (14416). This override is applied *after* any model runs, so a model cannot talk it down.
-* The event trail is append-only, which doubles as the audit log. Designed with India's DPDP Act 2023 in mind; this is an engineering design, not legal advice.
+* Flags go to a human case manager, never to the student. ECHO never messages a student about a flag.
+* The student chooses whether departments may read their own words, whether counselling may share a note, and whether an AI may read their message. The ACLs and the API enforce the first two; nothing goes to a model without the third.
+* Personal identifiers are stripped before any model call. The student's text is fenced as data, and model output that routes a case to a staff-only queue is rejected.
+* Safety language forces critical urgency and shows 112 and Tele-MANAS (14416). This runs after the model, so no model output can lower it.
+* The event trail is append-only and every staff action is audited. The design has India's DPDP Act 2023 in mind; this is an engineering design, not legal advice.
 
 ## Roadmap
 
-Tune thresholds from real false-positive data · Virtual Agent as the student front door · Performance Analytics dashboards · Now Assist for the Understand step where licensed · multi-language intake · a student-facing "where is my case" page that shows the owner and next step.
+Run it on a live instance and record it · tune thresholds from real verdicts (loop first) · Virtual Agent front door and check-in · UI Builder workspace · Performance Analytics dashboards · embeddings for paraphrase and non-Latin-script matching · per-student contact preferences for low-access students.

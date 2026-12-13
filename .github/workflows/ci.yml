@@ -15,6 +15,7 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: python -m pytest -q
         working-directory: backend
+
   servicenow-scripts:
     runs-on: ubuntu-latest
     steps:
@@ -24,5 +25,18 @@ jobs:
           node-version: "22"
       - name: Syntax-check every ServiceNow script
         run: for f in servicenow/*/*.js; do node --check "$f"; done
-      - name: EchoCore parity with the demo
+      - name: Parity, EchoService on the glide mock, ATF specs, demo loader
         run: node --test servicenow/tests/*.test.js
+
+  generated-files-in-sync:
+    # The demo, the Python engine and the ServiceNow scripts share fixtures. Regenerate them all
+    # from the demo and fail if anything differs from what is committed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: make check-generated

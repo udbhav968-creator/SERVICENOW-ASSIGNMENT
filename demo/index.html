@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NEXUS with ECHO</title>
-<meta name="claude:search" content="A working prototype of a university student-support orchestration engine. Staff see a command center of support journeys, open any case to see its referral path drawn as a map, and act on flagged failures such as circular referrals, stalled cases and students who stopped replying. Students describe a problem in an intake form that turns it into a structured request. Dark plum dashboard with rose alerts, similar to a case-management or service-desk console.">
+<meta name="claude:search" content="A working prototype of a university student-support orchestration engine. Staff see a command center of support journeys, open any case to see its referral path drawn as a map, and act on flagged failures such as circular referrals, stalled or drifting cases and students who stopped replying. Students describe a problem in an intake form, and a phone-style student view shows where their case is and asks whether they got help. Dark plum dashboard with rose alerts, similar to a case-management or service-desk console.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -62,6 +62,7 @@ nav a[aria-current=page]{color:var(--ink);background:var(--pan2)}
     <a href="#intake">Student intake</a>
     <a href="#journeys">Journeys</a>
     <a href="#departments">Departments</a>
+    <a href="#track">Student view</a>
     <a href="#about">How it works</a>
   </nav>
   <div class="clock">
@@ -123,6 +124,7 @@ nav a[aria-current=page]{color:var(--ink);background:var(--pan2)}
     </div>
     <div class="card">
       <h2>Journeys needing a human</h2>
+      <p class="small mut" id="capLine" style="margin-top:-6px"></p>
       <div id="alerts"></div>
     </div>
   </div>
@@ -209,7 +211,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
   <a class="back" href="#journeys">← All journeys</a>
   <div class="casehead">
     <div><p class="mut small" id="cId" style="margin:0 0 6px"></p><h1 id="cWho"></h1><p class="mut" id="cMeta" style="margin-top:10px"></p></div>
-    <div style="text-align:right"><div id="cRisk"></div><p class="small mut" id="cStatus" style="margin-top:6px"></p></div>
+    <div style="text-align:right"><div id="cRisk"></div><p class="small mut" id="cStatus" style="margin-top:6px"></p><a class="small" id="cTrack" href="#track">See what the student sees →</a></div>
   </div>
   <div class="card" style="margin-top:20px">
     <h2>Journey map</h2>
@@ -239,6 +241,38 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .dhead{color:var(--mut);font-size:14px;border-bottom:1px solid var(--line)}
 @media(max-width:700px){.dep{grid-template-columns:repeat(3,minmax(0,1fr))}.dep>:first-child,.dep>.load{grid-column:1/-1}.dhead{display:none}}
 </style>
+<style>
+.trk{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;margin-top:24px}
+@media(max-width:860px){.trk{grid-template-columns:minmax(0,1fr)}}
+.phone{background:var(--ink);color:#1a0f1f;border-radius:28px;padding:26px 22px;max-width:420px;box-shadow:0 20px 60px #0008}
+.phone h3{font-size:24px;font-weight:600;margin:6px 0 4px}
+.phone .k{font-size:13px;color:#6b5577;margin-top:14px}
+.phone .v{font-size:16px;font-weight:500}
+.phone .deps{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.phone .deps span{background:#efe3ee;border-radius:99px;padding:3px 10px;font-size:13px}
+.phone .ask{margin-top:20px;border-top:1px solid #e3d3e1;padding-top:16px}
+.phone button{width:100%;margin-top:8px;color:#1a0f1f;background:#fff;border-color:#d8c4d6}
+.phone button.yes{background:#1a0f1f;color:var(--ink);border-color:#1a0f1f}
+.phone .done{margin-top:16px;font-weight:600}
+</style>
+<section class="view wrap" id="v-track">
+  <h1>Where is my case?</h1>
+  <p class="mut" style="margin-top:12px;max-width:68ch">What the student sees: who has their case and what happens next. No scores, no flags. Their answer to "did you get help?" is the only thing that closes a case.</p>
+  <div class="trk">
+    <div><div class="phone" id="trkPhone"></div></div>
+    <div class="card">
+      <label for="trkPick" style="margin-top:0">Show the student view for</label>
+      <select id="trkPick"></select>
+      <h3 style="margin-top:20px">What happens when the student answers</h3>
+      <ul class="plain small" style="color:var(--mut)">
+        <li><b style="color:var(--ink)">Yes</b> closes the journey as resolved and verified.</li>
+        <li><b style="color:var(--ink)">No</b> raises ECHO's strongest flag, "help didn't work", and puts the case in front of a case manager straight away.</li>
+      </ul>
+      <p class="small mut" id="trkStaff" style="margin-top:12px"></p>
+    </div>
+  </div>
+</section>
+
 <section class="view wrap" id="v-departments">
   <h1 id="dTitle">Where journeys get stuck</h1>
   <p class="mut" style="margin-top:12px;max-width:68ch">Orchestrate uses this to choose the next action: how full each department is, how fast it usually answers, and how many flagged journeys are sitting with it.</p>
@@ -259,6 +293,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 .arch span{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
 .arch i{color:var(--dusk);font-style:normal}
 ul.plain{padding-left:20px;margin:8px 0}ul.plain li{margin:6px 0}
+.k4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:760px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="view wrap" id="v-about">
   <h1>No student lost. No referral forgotten.</h1>
@@ -268,6 +303,16 @@ ul.plain{padding-left:20px;margin:8px 0}ul.plain li{margin:6px 0}
     <div class="card layer"><h3><b>2</b> Connect</h3><p>A consent-gated context passport travels with the student, so the next department starts informed and the student doesn't retell their story.</p></div>
     <div class="card layer"><h3><b>3</b> Orchestrate</h3><p>The next best action weighs urgency, days waiting, department load and what has already been tried, then does it in one click.</p></div>
     <div class="card layer"><h3><b>4</b> Verify · ECHO</h3><p>ECHO watches the whole journey, asks the student whether help arrived, and alerts a human when a journey fails.</p></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h2>How well it works, measured</h2>
+    <div class="kpis k4">
+      <div class="kpi"><b>100%</b><span>of alerts were real failures</span></div>
+      <div class="kpi"><b>99%</b><span>of failed journeys reached the watchlist</span></div>
+      <div class="kpi"><b>3 d</b><span>median time to alert a ping-pong referral</span></div>
+      <div class="kpi"><b>96%</b><span>F1 after learning weights from verdicts (88% hand-set)</span></div>
+    </div>
+    <p class="sample">On 960 synthetic, labelled journeys from 16 scenario types (docs/EVALUATION.md). This measures ECHO against our own definition of failure, not real students.</p>
   </div>
   <div class="row2">
     <div class="card"><h2>ECHO detectors</h2><table><thead><tr><th>Detector</th><th>Fires when</th></tr></thead><tbody id="detTable"></tbody></table></div>
@@ -544,6 +589,7 @@ function command(A){
  const cnt=DETS.map(([k,h])=>[h,A.filter(a=>a.F.some(f=>f.k===k)).length]),mx=Math.max(1,...cnt.map(x=>x[1]));
  $('#detbars').innerHTML=cnt.map(([h,v])=>`<div class="bar"><span>${h}</span><i class="r" style="width:${v/mx*100}%;opacity:${v?1:.25}"></i><em>${v}</em></div>`).join('');
  const fl=[...fail,...risk].sort((a,b)=>b.r-a.r).slice(0,8);
+ $('#capLine').textContent=capLine(A);
  $('#alerts').innerHTML=fl.length?fl.map(a=>{const n=nba(a,A);return`<div class="alert"><div><a href="#case-${a.c.id.slice(2)}">${esc(a.c.name)}</a> <span class="mut small">${esc(a.c.cat)}</span><div class="small mut" style="margin-top:4px">${esc(a.F[0]?.h||'')} → <span style="color:var(--ink)">${esc(n.h)}</span></div></div><div style="display:flex;gap:8px;align-items:center">${chip(a)}${n.k?`<button data-act="${n.k}" data-id="${a.c.id}">Act</button>`:''}</div></div>`}).join(''):'<p class="mut">Nothing flagged. Advance the day to see ECHO at work.</p>';
 }
 
@@ -569,11 +615,28 @@ function caseView(A,id){
  const n=nba(a,A);
  $('#cNba').innerHTML=`<div class="nba"><h3>${esc(n.h)}</h3><p class="small" style="margin-top:8px">${esc(n.why)}</p>${n.k?`<button class="go" data-act="${n.k}" data-id="${c.id}">Do it now</button>`:''}</div>`;
  $('#cFind').innerHTML=a.F.length?a.F.map(f=>`<div class="find ${a.lv==='failing'?'':'l'}"><b>${esc(f.h)}</b><p>${esc(f.x)}</p></div>`).join(''):`<p class="mut">${a.st==='resolved'?'Nothing to flag. The student confirmed the help worked.':'No warning signs. The journey is within its time limits.'}</p>`;
- $('#cCur').textContent=D[cd].n;
+ $('#cCur').textContent=D[cd].n;$('#cTrack').href='#track-'+id;
  const isC=cd==='cou';
  $('#cPass').innerHTML=[['Structured summary and urgency',true],['Departments seen and actions taken',true],["Student's own words",c.consent.words],['Counselling note',c.consent.couns||isC]].map(([l,ok])=>`<li><span>${l}</span><span class="${ok?'ok':'failing'}">${ok?'Shared':'Withheld · no consent'}</span></li>`).join('');
 }
 
+const CM={n:3,cap:8};
+function capLine(A){const owned=A.filter(a=>a.st!=='resolved'&&cur(a.c)==='dos').length,total=CM.n*CM.cap,free=Math.max(0,total-owned),fl=A.filter(a=>a.lv==='failing'&&cur(a.c)!=='dos').length;
+ return `Case managers: ${CM.n} on duty, ${owned} of ${total} slots in use. ${fl<=free?`All ${fl} failing journeys fit today.`:`${fl-free} failing journeys exceed capacity: add cover today.`}`}
+function trackView(A,id){
+ const pick=$('#trkPick');if(!pick.options.length||pick.options.length!==S.cases.length)pick.innerHTML=S.cases.map(c=>`<option value="${c.id.slice(2)}">${esc(c.name)} · ${esc(c.cat)}</option>`).join('');
+ id=id||pick.value||'1042';pick.value=id;
+ const a=A.find(x=>x.c.id==='C-'+id);if(!a)return;const c=a.c,cd=cur(c);
+ const stage=a.st==='resolved'?'Resolved':a.st==='verifying'?'Help given: did it work?':cd==='dos'?'A named case manager is handling your case':`With ${D[cd].n}`;
+ const nxt=c.ev.filter(e=>e.d>S.day&&e.t==='appt').sort((x,y)=>x.d-y.d)[0];
+ const deps=[...new Set(path(c))].map(d=>D[d].n);
+ $('#trkPhone').innerHTML=`<div class="k">Case ${esc(c.id)} · opened ${fmt(c.ev[0].d)}</div><h3>${esc(stage)}</h3>
+  <div class="k">Who has it</div><div class="v">${cd==='dos'?'Dean of Students office':esc(D[cd].n)}</div>
+  <div class="k">Next step</div><div class="v">${nxt?`Appointment on ${fmt(nxt.d)}`:a.st==='resolved'?'Nothing. Glad it is sorted.':'You will hear from them soon.'}</div>
+  <div class="k">Offices involved so far</div><div class="deps">${deps.map(d=>`<span>${esc(d)}</span>`).join('')}</div>
+  ${a.st==='resolved'?'<p class="done">Thanks for telling us it worked.</p>':`<div class="ask"><b>Did you get the help you needed?</b><button class="yes" data-chk="yes" data-id="${c.id}">Yes, it's sorted</button><button data-chk="no" data-id="${c.id}">No, I still need help</button></div>`}`;
+ $('#trkStaff').innerHTML=`Staff side right now: ${chip(a)} <a href="#case-${c.id.slice(2)}">open the journey</a>`;
+}
 function deps(A){
  const fl=A.filter(a=>a.lv==='failing'||a.lv==='risk');
  const rows=Object.keys(D).map(d=>{const l=loadOf(d,A),pc=l/D[d].cap,st=fl.filter(a=>cur(a.c)===d).length,out=A.reduce((s,a)=>s+path(a.c).slice(0,-1).filter(x=>x===d).length,0);return{d,l,pc,st,out}}).sort((a,b)=>b.st-a.st||b.pc-a.pc);
@@ -584,10 +647,10 @@ function deps(A){
 function render(){
  const A=S.cases.map(assess);
  $('#today').textContent=fmt(S.day)+(S.day?` (+${S.day})`:'');$('#undo').disabled=!undo.length;
- const h=location.hash.slice(1)||'command',v=h.startsWith('case-')?'case':h;
+ const h=location.hash.slice(1)||'command',v=h.startsWith('case-')?'case':h.startsWith('track')?'track':h;
  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
  document.querySelectorAll('#nav a').forEach(x=>x.getAttribute('href')==='#'+(v==='case'?'journeys':v)?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
- if(v==='command')command(A);if(v==='journeys')journeys(A);if(v==='case')caseView(A,h.slice(5));if(v==='departments')deps(A);
+ if(v==='command')command(A);if(v==='journeys')journeys(A);if(v==='case')caseView(A,h.slice(5));if(v==='departments')deps(A);if(v==='track')trackView(A,h.slice(6));
  return A;
 }
 
@@ -595,15 +658,16 @@ function render(){
 const PRE=[
  ['Fees and stress',"I can't pay my hostel fees this month and I'm so stressed about exams that I haven't slept properly in a week. My advisor said to talk to someone but I don't know who."],
  ['Visa letter',"My visa extension needs an enrolment letter from the university and the FRRO deadline is in two weeks. The Registrar and International Office keep sending me to each other."],
- ['Exam support','I have a hearing impairment and need a note-taker and a front seat for my practical exams starting on Monday.']
+ ['Exam support','I have a hearing impairment and need a note-taker and a front seat for my practical exams starting on Monday.'],
+ ['Hinglish','Meri scholarship abhi tak nahi aayi aur fees ki last date kal hai. Bahut tension ho rahi hai, neend nahi aati.']
 ];
 $('#presets').innerHTML=PRE.map((p,i)=>`<button type="button" data-pre="${i}">${p[0]}</button>`).join('');
-const KW={fin:['fee','fees','scholarship','pay','money','loan','bursary','fund','afford'],cou:['stress','stressed','anxious','anxiety','sleep','slept','depressed','lonely','overwhelm','panic','sad','pointless','homesick','low'],adv:['course','class','grade','falling behind','credit','attendance','advisor','failed','elective'],reg:['registration','transcript','hall ticket','certificate','marks card','records','enrolment'],dis:['disability','impairment','extra time','reader','note-taker','scribe','hearing','visual','dyslexia'],hou:['hostel room','room','leak','roommate','water','hostel block'],int:['visa','frro','passport','international','permit'],car:['internship','job','placement','cv','resume','career']};
+const KW={fin:['fee','fees','scholarship','pay','money','loan','bursary','fund','afford','paise'],cou:['stress','stressed','anxious','anxiety','sleep','slept','depressed','lonely','overwhelm','panic','sad','pointless','homesick','low','tension','pareshan','neend','akela'],adv:['course','class','grade','falling behind','credit','attendance','advisor','failed','elective'],reg:['registration','transcript','hall ticket','certificate','marks card','records','enrolment'],dis:['disability','impairment','extra time','reader','note-taker','scribe','hearing','visual','dyslexia'],hou:['hostel room','room','leak','roommate','water','hostel block'],int:['visa','frro','passport','international','permit'],car:['internship','job','placement','cv','resume','career']};
 const SAFE=['suicid','kill myself','end my life','self harm','self-harm','hurt myself','want to die','no reason to live'];
 const CATN={fin:'Fees and funding',cou:'Wellbeing',adv:'Academic progress',reg:'Records and registration',dis:'Exam accommodation',hou:'Accommodation',int:'Visa and immigration',car:'Careers and internships'};
 function rules(t){const s=t.toLowerCase(),sc=Object.entries(KW).map(([d,ws])=>[d,ws.filter(w=>s.includes(w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  const route=(sc.length?sc.slice(0,2):[['adv',1]]).map(([d])=>({dept:d,why:`Mentions ${D[d].need.toLowerCase()}`}));
- const safety=SAFE.some(w=>s.includes(w));const urgent=/deadline|tomorrow|monday|this week|two weeks|evict|haven't slept|can't sleep|exam/.test(s);
+ const safety=SAFE.some(w=>s.includes(w));const urgent=/deadline|tomorrow|monday|this week|two weeks|evict|haven't slept|can't sleep|exam|last date|\bkal\b|neend nahi/.test(s);
  const u=safety?4:urgent?3:route.length>1?2:1;
  if(safety&&route[0].dept!=='cou')route.unshift({dept:'cou',why:'Safety concern: counselling first'});
  const first=(t.split(/(?<=[.!?])\s/)[0]||t).slice(0,160);
@@ -644,7 +708,7 @@ $('#inOut').addEventListener('click',e=>{if(e.target.id!=='mk'||!draft)return;un
  ev.push(E(d+1,'ack',f,'f',`${D[f].n} acknowledged and booked a first contact.`));
  S.cases.unshift({id,name:r.name,prog:r.prog,cat:r.category,need:f,u:r.urgency,consent:r.consent,out:'yes',ev});save();draft=null;
  $('#inForm').reset();$('#inOut').innerHTML='<div class="empty"><div><h3>Case created</h3></div></div>';location.hash='#case-'+id.slice(2);toast(`${id} created and routed to ${D[f].n}.`)});
-document.addEventListener('click',e=>{const p=e.target.closest('[data-pre]');if(p){const x=PRE[+p.dataset.pre];$('#inText').value=x[1];$('#inName').value=['Ananya R.','Rahul T.','Sana A.'][+p.dataset.pre];$('#inProg').value=['B.Tech CSE, year 2','M.Sc Physics, year 1','B.Sc Biotech, year 3'][+p.dataset.pre]}});
+document.addEventListener('click',e=>{const p=e.target.closest('[data-pre]');if(p){const x=PRE[+p.dataset.pre];$('#inText').value=x[1];$('#inName').value=['Ananya R.','Rahul T.','Sana A.','Rohit K.'][+p.dataset.pre];$('#inProg').value=['B.Tech CSE, year 2','M.Sc Physics, year 1','B.Sc Biotech, year 3','B.Com, year 1'][+p.dataset.pre]}});
 
 /* ---------- brief ---------- */
 function briefData(c,a){const cd=cur(c);return{student:c.name,programme:c.prog,category:c.cat,urgency:URG[c.u],now_with:D[cd].n,journey:path(c).map(d=>D[d].n),events:seen(c).filter(e=>!(e.by==='s'&&!c.consent.words)).map(e=>`${fmt(e.d)}: ${LBL[e.t]} ${e.dep?D[e.dep].n:''} — ${e.x}`),echo_findings:a.F.map(f=>f.h+': '+f.x)}}
@@ -665,6 +729,10 @@ $('#bCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(briefTx
 let tt;function toast(m){if(!m)return;const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){const A=S.cases.map(assess),c=S.cases.find(x=>x.id===b.dataset.id);if(c)apply(b.dataset.act,c,A)}
  const r=e.target.closest('#jt tr[data-id]');if(r&&!e.target.closest('a'))location.hash='#case-'+r.dataset.id.slice(2)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chk]');if(!b)return;const c=S.cases.find(x=>x.id===b.dataset.id);if(!c)return;
+ undo.push(JSON.stringify(S));const yes=b.dataset.chk==='yes';c.ev.push(E(S.day,yes?'vyes':'vno',cur(c),'s',yes?'Yes, I got the help I needed.':'No, I still need help.'));c.ev.sort((x,y)=>x.d-y.d);save();render();
+ toast(yes?'Student confirmed. The journey is resolved and verified.':'ECHO raised "help didn\'t work". A case manager sees it now.')});
+$('#trkPick').addEventListener('change',e=>{location.hash='#track-'+e.target.value});
 $('#heroOpen').addEventListener('click',e=>{location.hash='#case-'+e.target.dataset.id.slice(2)});
 $('#adv').addEventListener('click',()=>{undo.push(JSON.stringify(S));const before=new Map(S.cases.map(c=>[c.id,assess(c).lv]));S.day++;const v=autoVerify();save();const A=render();
  const nf=A.filter(a=>a.lv==='failing'&&before.get(a.c.id)!=='failing').length,nr=A.filter(a=>a.lv==='resolved'&&before.get(a.c.id)!=='resolved').length;
