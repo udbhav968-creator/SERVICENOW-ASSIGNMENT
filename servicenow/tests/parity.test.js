@@ -1,4 +1,4 @@
-// Run with:  node --test servicenow/tests/parity.test.js
+// Run with:  node --test servicenow/tests/*.test.js
 // Checks the ServiceNow-side EchoCore against the browser demo's output for all 38 seeded cases.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -57,3 +57,22 @@ test('EchoCore matches the Python engine on crafted edge cases, including explan
             c.expected, c.name);
     }
 });
+
+test('dayNumber counts calendar days, which is what local-date offsets need', () => {
+    assert.strictEqual(EchoCore.dayNumber('2026-12-13') - EchoCore.dayNumber('2026-12-12'), 1);
+    assert.strictEqual(EchoCore.dayNumber('2027-01-01') - EchoCore.dayNumber('2026-12-31'), 1);
+    assert.strictEqual(EchoCore.dayNumber('2028-03-01') - EchoCore.dayNumber('2028-02-28'), 2);   // leap year
+    assert.strictEqual(EchoCore.dayNumber('2026-12-13 23:30:00'), EchoCore.dayNumber('2026-12-13'));
+    assert.ok(Number.isNaN(EchoCore.dayNumber('not a date')));
+});
+
+for (const day of [0, 3]) {
+    test(`nextAction picks the same action as the demo on day ${day}`, () => {
+        const state = load(`state_day${day}.json`);
+        const expected = new Map(load(`expected_day${day}.json`).map((e) => [e.id, e]));
+        for (const c of state.cases) {
+            const r = EchoCore.assess({ events: c.ev, urgency: c.u, day: state.day });
+            assert.strictEqual(EchoCore.nextAction(r, c.u).key, expected.get(c.id).action, c.id);
+        }
+    });
+}

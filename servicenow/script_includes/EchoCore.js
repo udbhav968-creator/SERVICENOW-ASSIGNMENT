@@ -182,7 +182,47 @@ var EchoCore = (function () {
         return { status: st, findings: findings, score: score, level: level, path: journeyPath(ev) };
     }
 
-    return { assess: assess, similarity: similarity, DEPT: DEPT };
+    /**
+     * Whole-day number for a 'yyyy-MM-dd' calendar date (days since 1970-01-01). Pure, so it is testable
+     * outside the platform. EchoService feeds it the *local* date of each event (GlideDateTime.getLocalDate),
+     * so an event at 23:30 IST counts on the day the student and staff saw it, not on the UTC day.
+     */
+    function dayNumber(ymd) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ymd || ''));
+        if (!m) { return NaN; }
+        return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+    }
+
+    /**
+     * Orchestrate: the next best action for an assessed journey, in the same fixed priority order as
+     * backend/nexus/orchestrate.py. `key` is one of own | reach | ver | esc | ctx | null.
+     * input: the result of assess(), the case urgency, and optionally { loadPct } for the current department.
+     */
+    function nextAction(result, urgency, opts) {
+        var k = {}, cur = result.path[result.path.length - 1], deps = [], seen = {};
+        result.findings.forEach(function (f) { k[f.k] = 1; });
+        result.path.forEach(function (d) { if (d !== 'dos' && !seen[d]) { seen[d] = 1; deps.push(name(d)); } });
+        opts = opts || {};
+        if (k.vno) { return { key: 'own', headline: 'Reopen and assign one case manager' }; }
+        if (k.loop || k.chain || k.close) {
+            return { key: 'own', headline: 'Stop the loop: one owner and a joint meeting', with: deps };
+        }
+        if (k.silent) {
+            return urgency >= 3 ? { key: 'reach', headline: 'Welfare check: call or SMS the student today' }
+                : { key: 'reach', headline: 'Send a friendly nudge with one clear next step' };
+        }
+        if (k.quiet) { return { key: 'ver', headline: 'Check in: they may already be sorted' }; }
+        if (k.stall || k.drift) {
+            return { key: 'esc', headline: 'Escalate to the ' + name(cur) + ' lead, 24-hour deadline',
+                loadPct: opts.loadPct === undefined ? null : opts.loadPct };
+        }
+        if (k.retell) { return { key: 'ctx', headline: 'Share the context passport with ' + name(cur) }; }
+        if (result.status === 'verifying') { return { key: 'ver', headline: 'Ask the student if it worked' }; }
+        if (result.status === 'resolved') { return { key: null, headline: 'Closed and verified' }; }
+        return { key: null, headline: 'Keep watching' };
+    }
+
+    return { assess: assess, nextAction: nextAction, similarity: similarity, dayNumber: dayNumber, DEPT: DEPT };
 })();
 
 if (typeof module !== 'undefined' && module.exports) { module.exports = EchoCore; }   // for node tests only

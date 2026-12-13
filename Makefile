@@ -3,7 +3,7 @@ install:
 	pip install -r backend/requirements.txt
 test:
 	cd backend && python -m pytest -q
-	node --test servicenow/tests/parity.test.js
+	node --test servicenow/tests/*.test.js
 api:
 	cd backend && uvicorn nexus.api:app --reload
 sn-demo:

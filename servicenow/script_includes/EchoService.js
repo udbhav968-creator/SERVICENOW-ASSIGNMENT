@@ -6,39 +6,27 @@
  * System property: x_nexus.case_manager_group  (sys_id of the group that receives failing cases)
  * Event registry:  x_nexus.echo.failing        (fired once when a case newly becomes "failing")
  *
- * NOTE: written against the documented GlideRecord / GlideDateTime APIs but NOT yet run on a live
- * instance. Run it first from Scripts - Background against a few records (see servicenow/README.md).
+ * Days are counted on LOCAL calendar dates (GlideDateTime.getLocalDate), in the time zone of the user the
+ * script runs as. Run the scheduled job as a user whose time zone is the university's (e.g. Asia/Kolkata),
+ * or set the instance default time zone; otherwise an event at 23:30 IST would count on the wrong day.
+ *
+ * Status: logic tested via EchoCore (node) and the ATF suite in servicenow/atf; this glide layer is
+ * syntax-checked but has not been run on a live instance yet. See servicenow/README.md, smoke test.
  */
 var EchoService = Class.create();
 EchoService.prototype = {
     CASE: 'x_nexus_support_case',
     EVENT: 'x_nexus_case_event',
     FLAG: 'x_nexus_echo_flag',
-    DAY_MS: 86400000,
+    BATCH: 100,
 
     initialize: function () {},
 
-    /** Whole UTC days between `today` and a glide_date_time value (negative = past). */
-    _dayOffset: function (glideValue, todayMs) {
-        var ms = new GlideDateTime(glideValue).getNumericValue();
-        return Math.floor(ms / this.DAY_MS) - Math.floor(todayMs / this.DAY_MS);
-    },
+    // ---------- reading ----------
 
-    /** Events of one case, oldest first, in the shape EchoCore expects. */
-    _events: function (caseSysId, todayMs) {
-        var out = [], gr = new GlideRecord(this.EVENT);
-        gr.addQuery('case', caseSysId);
-        gr.orderBy('occurred_at');
-        gr.orderBy('sys_created_on');          // stable order for events in the same second
-        gr.query();
-        while (gr.next()) {
-            out.push({
-                d: this._dayOffset(gr.getValue('occurred_at'), todayMs),
-                t: gr.getValue('event_type'), dep: gr.getValue('department'),
-                by: gr.getValue('actor') || 'sys', x: gr.getValue('note') || ''
-            });
-        }
-        return out;
+    _localDay: function (gdtValue) {
+        var gdt = gdtValue ? new GlideDateTime(gdtValue) : new GlideDateTime();
+        return EchoCore.dayNumber(gdt.getLocalDate().getValue());
     },
 
     /** Priority 1 (critical) .. 4 (low) on the case -> ECHO urgency 4 .. 1. */
@@ -47,39 +35,116 @@ EchoService.prototype = {
         return isNaN(p) ? 2 : Math.min(4, Math.max(1, 5 - p));
     },
 
-    /** Detectors a case manager marked as false positives for this case. */
-    _suppressed: function (caseSysId) {
-        var s = [], gr = new GlideRecord(this.FLAG);
-        gr.addQuery('case', caseSysId);
-        gr.addQuery('state', 'false_positive');
+    /** Events for many cases in one query: { caseSysId: [ {d,t,dep,by,x}, ... ] }, oldest first. */
+    _eventsFor: function (caseIds, today) {
+        var out = {}, gr = new GlideRecord(this.EVENT);
+        caseIds.forEach(function (id) { out[id] = []; });
+        gr.addQuery('case', 'IN', caseIds.join(','));
+        gr.orderBy('occurred_at');
+        gr.orderBy('sys_created_on');          // stable order for events in the same second
         gr.query();
-        while (gr.next()) { s.push(gr.getValue('detector')); }
+        while (gr.next()) {
+            out[gr.getValue('case')].push({
+                d: this._localDay(gr.getValue('occurred_at')) - today,
+                t: gr.getValue('event_type'), dep: gr.getValue('department'),
+                by: gr.getValue('actor') || 'sys', x: gr.getValue('note') || ''
+            });
+        }
+        return out;
+    },
+
+    /** Existing flags for many cases: { caseSysId: { detector: {sys_id, state, weight, headline, detail} } } */
+    _flagsFor: function (caseIds) {
+        var out = {}, gr = new GlideRecord(this.FLAG);
+        caseIds.forEach(function (id) { out[id] = {}; });
+        gr.addQuery('case', 'IN', caseIds.join(','));
+        gr.query();
+        while (gr.next()) {
+            out[gr.getValue('case')][gr.getValue('detector')] = {
+                sys_id: gr.getUniqueValue(), state: gr.getValue('state'), weight: gr.getValue('weight'),
+                headline: gr.getValue('headline'), detail: gr.getValue('detail')
+            };
+        }
+        return out;
+    },
+
+    _suppressedFrom: function (flags) {
+        var s = [], k;
+        for (k in flags) { if (flags[k].state === 'false_positive') { s.push(k); } }
         return s;
     },
 
-    /** Assess one case record (GlideRecord positioned on a case). Does not write anything. */
-    assess: function (caseGr, nowMs) {
-        nowMs = nowMs || new GlideDateTime().getNumericValue();
-        var id = caseGr.getUniqueValue();
-        return EchoCore.assess({
-            events: this._events(id, nowMs), urgency: this._urgency(caseGr.getValue('priority')),
-            day: 0, suppressed: this._suppressed(id)
-        });
+    // ---------- public API ----------
+
+    /** Assess one case without writing anything (use from Scripts - Background or ATF). */
+    assess: function (caseGr) {
+        var id = caseGr.getUniqueValue(), today = this._localDay();
+        var flags = this._flagsFor([id])[id];
+        return EchoCore.assess({ events: this._eventsFor([id], today)[id], urgency: this._urgency(caseGr.getValue('priority')),
+            day: 0, suppressed: this._suppressedFrom(flags) });
     },
 
-    /** Assess + write back: flags, score/level on the case, escalation when newly failing. */
+    /** Assess + write back one case (business rule path). */
     reassess: function (caseGr) {
-        var result = this.assess(caseGr), id = caseGr.getUniqueValue();
-        var prevLevel = caseGr.getValue('echo_level'), prevScore = caseGr.getValue('echo_score');
-        var active = {}, f, i;
+        var id = caseGr.getUniqueValue(), today = this._localDay();
+        var flags = this._flagsFor([id])[id];
+        var result = EchoCore.assess({ events: this._eventsFor([id], today)[id], urgency: this._urgency(caseGr.getValue('priority')),
+            day: 0, suppressed: this._suppressedFrom(flags) });
+        this._write(caseGr, result, flags);
+        return result;
+    },
 
+    /** The daily scan: every active case, events and flags read in batches. */
+    scanAll: function () {
+        var today = this._localDay(), ids = [], gr = new GlideRecord(this.CASE), n = 0, failing = 0, i;
+        gr.addActiveQuery();
+        gr.query();
+        while (gr.next()) { ids.push(gr.getUniqueValue()); }
+
+        for (i = 0; i < ids.length; i += this.BATCH) {
+            var chunk = ids.slice(i, i + this.BATCH);
+            var events = this._eventsFor(chunk, today), flags = this._flagsFor(chunk);
+            var cg = new GlideRecord(this.CASE);
+            cg.addQuery('sys_id', 'IN', chunk.join(','));
+            cg.query();
+            while (cg.next()) {
+                var id = cg.getUniqueValue();
+                var r = EchoCore.assess({ events: events[id], urgency: this._urgency(cg.getValue('priority')), day: 0,
+                    suppressed: this._suppressedFrom(flags[id]) });
+                this._write(cg, r, flags[id]);
+                n++;
+                if (r.level === 'failing') { failing++; }
+            }
+        }
+        gs.info('[ECHO] scanned ' + n + ' active cases, ' + failing + ' failing');
+        return { scanned: n, failing: failing };
+    },
+
+    // ---------- writing (only what changed: a second run writes nothing) ----------
+
+    _write: function (caseGr, result, existing) {
+        var id = caseGr.getUniqueValue(), active = {}, i, f, old, k;
         for (i = 0; i < result.findings.length; i++) {
             f = result.findings[i];
             active[f.k] = true;
-            this._upsertFlag(id, f);
+            old = existing[f.k];
+            if (!old) {
+                this._insertFlag(id, f);
+            } else if (old.state === 'false_positive') {
+                // a human said no: never touch it
+            } else if (old.state === 'resolved') {
+                this._updateFlag(old.sys_id, { state: 'open', weight: f.w, headline: f.h, detail: f.x });   // it came back
+            } else if (String(old.weight) !== String(f.w) || old.headline !== f.h || old.detail !== f.x) {
+                this._updateFlag(old.sys_id, { weight: f.w, headline: f.h, detail: f.x });   // acknowledged stays acknowledged
+            }
         }
-        this._resolveGoneFlags(id, active);
+        for (k in existing) {
+            if (!active[k] && (existing[k].state === 'open' || existing[k].state === 'acknowledged')) {
+                this._updateFlag(existing[k].sys_id, { state: 'resolved' });
+            }
+        }
 
+        var prevLevel = caseGr.getValue('echo_level'), prevScore = caseGr.getValue('echo_score');
         if (prevLevel !== result.level || String(prevScore) !== String(result.score)) {
             caseGr.setValue('echo_level', result.level);
             caseGr.setValue('echo_score', result.score);
@@ -91,49 +156,33 @@ EchoService.prototype = {
             }
             caseGr.update();
         }
-        return result;
     },
 
-    _upsertFlag: function (caseId, f) {
+    /**
+     * Insert, tolerating a race: the async business rule and the daily scan can assess the same case at
+     * once. The unique index on (case, detector) makes the second insert fail; we then update instead.
+     */
+    _insertFlag: function (caseId, f) {
         var gr = new GlideRecord(this.FLAG);
-        gr.addQuery('case', caseId);
-        gr.addQuery('detector', f.k);
-        gr.query();
-        if (!gr.next()) {                       // new finding
-            gr.initialize();
-            gr.setValue('case', caseId); gr.setValue('detector', f.k); gr.setValue('state', 'open');
-            gr.setValue('weight', f.w); gr.setValue('headline', f.h); gr.setValue('detail', f.x);
-            gr.insert();
-            return;
+        gr.initialize();
+        gr.setValue('case', caseId); gr.setValue('detector', f.k); gr.setValue('state', 'open');
+        gr.setValue('weight', f.w); gr.setValue('headline', f.h); gr.setValue('detail', f.x);
+        if (gr.insert()) { return; }
+        var again = new GlideRecord(this.FLAG);
+        again.addQuery('case', caseId);
+        again.addQuery('detector', f.k);
+        again.query();
+        if (again.next() && again.getValue('state') !== 'false_positive') {
+            again.setValue('weight', f.w); again.setValue('headline', f.h); again.setValue('detail', f.x);
+            again.update();
         }
-        if (gr.getValue('state') === 'false_positive') { return; }          // a human said no: respect it
-        if (gr.getValue('state') === 'resolved') { gr.setValue('state', 'open'); }   // it came back
-        gr.setValue('weight', f.w); gr.setValue('headline', f.h); gr.setValue('detail', f.x);   // acknowledged stays acknowledged
+    },
+
+    _updateFlag: function (sysId, values) {
+        var gr = new GlideRecord(this.FLAG), k;
+        if (!gr.get(sysId)) { return; }
+        for (k in values) { gr.setValue(k, values[k]); }
         gr.update();
-    },
-
-    _resolveGoneFlags: function (caseId, active) {
-        var gr = new GlideRecord(this.FLAG);
-        gr.addQuery('case', caseId);
-        gr.addQuery('state', 'IN', 'open,acknowledged');
-        gr.query();
-        while (gr.next()) {
-            if (!active[gr.getValue('detector')]) { gr.setValue('state', 'resolved'); gr.update(); }
-        }
-    },
-
-    /** The daily scan: every active case. Returns a small summary for the job log. */
-    scanAll: function () {
-        var gr = new GlideRecord(this.CASE), n = 0, failing = 0, r;
-        gr.addActiveQuery();
-        gr.query();
-        while (gr.next()) {
-            r = this.reassess(gr);
-            n++;
-            if (r.level === 'failing') { failing++; }
-        }
-        gs.info('[ECHO] scanned ' + n + ' active cases, ' + failing + ' failing');
-        return { scanned: n, failing: failing };
     },
 
     type: 'EchoService'

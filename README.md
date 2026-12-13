@@ -49,7 +49,7 @@ python -m nexus.sn_demo         # full ServiceNow round trip against an in-memor
 uvicorn nexus.api:app --reload  # http://localhost:8000/docs
 
 # 3. The ServiceNow-side engine
-node --test servicenow/tests/parity.test.js
+node --test servicenow/tests/*.test.js
 ```
 
 Optional: `export ANTHROPIC_API_KEY=...` switches the Understand layer from rules to Claude. Set `NEXUS_MODEL` to choose the model. Without a key everything still works.

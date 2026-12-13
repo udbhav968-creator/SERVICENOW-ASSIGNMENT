@@ -25,4 +25,4 @@ jobs:
       - name: Syntax-check every ServiceNow script
         run: for f in servicenow/*/*.js; do node --check "$f"; done
       - name: EchoCore parity with the demo
-        run: node --test servicenow/tests/parity.test.js
+        run: node --test servicenow/tests/*.test.js
