@@ -37,7 +37,7 @@ class SNConfig:
     timezone: str = "Asia/Kolkata"           # the university's zone: ECHO counts days on its local calendar
 
     @classmethod
-    def from_env(cls) -> "SNConfig":
+    def from_env(cls) -> SNConfig:
         e = os.environ.get
         return cls(instance=e("SN_INSTANCE", "").rstrip("/"), username=e("SN_USER", ""), password=e("SN_PASSWORD", ""),
                    token=e("SN_TOKEN", ""), case_table=e("SN_CASE_TABLE", cls.case_table),
@@ -204,7 +204,7 @@ def sync_flags(client: ServiceNowClient, today: date | None = None) -> SyncResul
     res.cases = len(loaded)
     existing: dict[tuple[str, str], dict] = {}
     for i in range(0, len(loaded), 50):
-        ids = ",".join(l.sys_id for l in loaded[i:i + 50])
+        ids = ",".join(ld.sys_id for ld in loaded[i:i + 50])
         for f in client.list(cfg.flag_table, f"caseIN{ids}", ["sys_id", "case", "detector", "state", "weight"]):
             existing[(val(f["case"]), val(f["detector"]))] = f
 

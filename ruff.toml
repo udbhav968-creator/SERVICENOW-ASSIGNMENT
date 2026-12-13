@@ -1,0 +1,15 @@
+target-version = "py310"
+line-length = 140
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM"]
+ignore = [
+  "E501",   # long lines: data tables and messages read better unwrapped
+  "E701", "E702", "E731",
+  "B008",   # FastAPI's Depends(...) in defaults is the framework's own pattern
+  "SIM108", "SIM102", "SIM905", "UP035",
+]
+
+[lint.per-file-ignores]
+"tools/*.py" = ["E402"]          # scripts put backend/ on sys.path before importing it
+"backend/tests/*.py" = ["E402"]

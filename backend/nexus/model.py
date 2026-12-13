@@ -67,7 +67,7 @@ class Event:
     x: str = ""     # free text
 
     @classmethod
-    def from_dict(cls, o: dict) -> "Event":
+    def from_dict(cls, o: dict) -> Event:
         return cls(int(o["d"]), o["t"], o.get("dep", ""), o.get("by", "sys"), o.get("x", ""))
 
     def to_dict(self) -> dict:
@@ -89,7 +89,7 @@ class Case:
     tags: list[str] = field(default_factory=list)   # cohort tags used only for fairness reporting, never by detectors
 
     @classmethod
-    def from_dict(cls, o: dict) -> "Case":
+    def from_dict(cls, o: dict) -> Case:
         c = o.get("consent", {})
         case = cls(o["id"], o["name"], o.get("prog", ""), o.get("cat", ""), o.get("need", "adv"),
                    int(o.get("u", 2)), bool(c.get("words", False)), bool(c.get("couns", False)),

@@ -24,5 +24,5 @@ def test_python_and_echocore_agree(seed):
     r = random.Random(seed)
     cases = [fz.random_case(r, i) for i in range(1500)]
     py, js = fz.python_side(cases), fz.node_side(cases)
-    bad = [(c["ev"], p, j) for c, p, j in zip(cases, py, js) if p != j]
+    bad = [(c["ev"], p, j) for c, p, j in zip(cases, py, js, strict=True) if p != j]
     assert not bad, bad[:2]

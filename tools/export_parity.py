@@ -9,7 +9,10 @@ Script Include are both tested against.
 Needs: pip install playwright && playwright install chromium
 Usage: python tools/export_parity.py
 """
-import asyncio, json, pathlib, tempfile
+import asyncio
+import json
+import pathlib
+import tempfile
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

@@ -4,7 +4,9 @@ checks that EchoCore.js produces exactly the same. Run after changing either eng
 
     python tools/make_crafted_fixture.py
 """
-import json, pathlib, sys
+import json
+import pathlib
+import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 from nexus.echo import assess          # noqa: E402

@@ -110,7 +110,8 @@ def test_similarity_bounds():
 
 
 def test_score_is_capped_at_100():
-    seed = __import__("json").loads(open(__file__.replace("test_echo.py", "fixtures/state_day0.json")).read())
+    from conftest import load_state
+    seed = load_state(0)
     assert max(assess(Case.from_dict(c), 0).score for c in seed["cases"]) == 100
 
 

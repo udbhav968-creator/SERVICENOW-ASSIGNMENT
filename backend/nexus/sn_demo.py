@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+import sys
+
 from datetime import date
 
 from .fake_servicenow import CASE, FLAG, FakeServiceNow
@@ -11,12 +13,20 @@ from .servicenow import ServiceNowClient, SNConfig, seed_instance, sync_flags
 from .store import Store
 
 
+def _utf8_stdout() -> None:
+    """Windows consoles and redirected output may use cp1252, which cannot print the arrows in this report."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> int:
+    _utf8_stdout()
     today = date.today()
     sn = FakeServiceNow()
     client = ServiceNowClient(SNConfig(instance="https://demo.service-now.com", username="demo", password="demo",
                                        case_manager_group="Dean of Students: case managers"), sn.transport())
-    seeded = seed_instance(client, Store.seeded().cases, today)
+    with Store.seeded() as st:
+        seeded = seed_instance(client, st.cases, today)
     print(f"Seeded the fake instance with {seeded['cases']} cases and {seeded['events']} events.")
     res = sync_flags(client, today)
     print(f"ECHO scan: {res.cases} cases -> {res.flags_created} flags written, {len(res.escalated)} escalated to case managers.\n")

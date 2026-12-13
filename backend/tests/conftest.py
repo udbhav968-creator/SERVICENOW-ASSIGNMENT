@@ -1,4 +1,7 @@
-import json, os, pathlib, sys
+import json
+import os
+import pathlib
+import sys
 os.environ.setdefault("NEXUS_DB", ":memory:")   # never write a database file during tests
 os.environ.setdefault("NEXUS_OPEN_DEMO", "1")    # most API tests use the open demo; security tests override it
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))

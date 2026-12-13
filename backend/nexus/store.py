@@ -52,7 +52,7 @@ class Store:
 
     # ---- lifecycle ----
     @classmethod
-    def seeded(cls, path: str = ":memory:") -> "Store":
+    def seeded(cls, path: str = ":memory:") -> Store:
         return cls(path)
 
     def _seed(self):
@@ -74,6 +74,15 @@ class Store:
         for cid, det in self.db.execute("SELECT case_id, detector FROM verdicts WHERE verdict='false_positive'"):
             self.suppressed.setdefault(cid, set()).add(det)
 
+    def close(self):
+        self.db.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
     def reset(self):
         with self.lock:
             self._seed()
@@ -93,7 +102,7 @@ class Store:
 
     def audit_log(self, limit: int = 100) -> list[dict]:
         rows = self.db.execute("SELECT at, actor, role, action, case_id, detail FROM audit ORDER BY id DESC LIMIT ?", (limit,))
-        return [dict(zip(("at", "actor", "role", "action", "case_id", "detail"), r)) for r in rows]
+        return [dict(zip(("at", "actor", "role", "action", "case_id", "detail"), r, strict=True)) for r in rows]
 
     # ---- writes (call under self.lock) ----
     def save_case(self, c: Case):

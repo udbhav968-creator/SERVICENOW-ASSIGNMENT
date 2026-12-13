@@ -57,7 +57,7 @@ def test_student_intake_tracking_and_checkin_close_the_loop():
     tr = client.get(f"/api/track/{cid}", params={"token": tok}).json()
     assert tr["with"] == "Housing" and "score" not in tr and "findings" not in tr
     assert client.get(f"/api/track/{cid}", params={"token": "guess"}).status_code == 404
-    assert client.get(f"/api/track/C-1042", params={"token": tok}).status_code == 404     # token is per case
+    assert client.get("/api/track/C-1042", params={"token": tok}).status_code == 404     # token is per case
     client.post(f"/api/track/{cid}/checkin", params={"token": tok}, json={"helped": False, "note": "Nobody has come"})
     case = client.get(f"/api/cases/{cid}", headers=H("cm")).json()
     assert any(f["kind"] == "vno" for f in case["findings"])
@@ -108,14 +108,14 @@ def test_evaluation_endpoint():
 def test_state_survives_a_restart(tmp_path):
     from nexus.store import Store
     db = str(tmp_path / "nexus.db")
-    s1 = Store(db)
-    c = s1.get("C-1042")
     from nexus.orchestrate import apply_action
-    apply_action("own", c, s1.day); s1.save_case(c)
-    s1.set_verdict("C-1070", "loop", "false_positive", "Priya")
-    tok = s1.issue_track_token("C-1042")
-    s1.day = 2; s1.save_all()
-    s2 = Store(db)
-    assert s2.day == 2 and any(e.t == "esc" for e in s2.get("C-1042").ev)
-    assert s2.suppressed_for("C-1070") == {"loop"} and s2.check_track_token("C-1042", tok)
-    assert not s2.check_track_token("C-1042", "nope")
+    with Store(db) as s1:
+        c = s1.get("C-1042")
+        apply_action("own", c, s1.day); s1.save_case(c)
+        s1.set_verdict("C-1070", "loop", "false_positive", "Priya")
+        tok = s1.issue_track_token("C-1042")
+        s1.day = 2; s1.save_all()
+    with Store(db) as s2:
+        assert s2.day == 2 and any(e.t == "esc" for e in s2.get("C-1042").ev)
+        assert s2.suppressed_for("C-1070") == {"loop"} and s2.check_track_token("C-1042", tok)
+        assert not s2.check_track_token("C-1042", "nope")

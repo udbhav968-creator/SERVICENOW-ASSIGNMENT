@@ -38,7 +38,16 @@ from .servicenow import ServiceNowClient, SNConfig, sync_flags
 from .simulate import auto_verify
 from .store import Store
 
-app = FastAPI(title="NEXUS with ECHO", version=__version__,
+from contextlib import asynccontextmanager  # noqa: E402
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    yield
+    store.close()   # release the SQLite file (on Windows an open file stays locked)
+
+
+app = FastAPI(title="NEXUS with ECHO", version=__version__, lifespan=_lifespan,
               description="Support orchestration for universities, with failed-journey detection.")
 _origins = [o for o in os.environ.get("NEXUS_CORS_ORIGINS", "").split(",") if o] or ["*"]
 app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])

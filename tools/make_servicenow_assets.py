@@ -6,7 +6,8 @@
 
     python tools/make_servicenow_assets.py
 """
-import json, pathlib
+import json
+import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIX = ROOT / "backend" / "tests" / "fixtures"
 crafted = json.loads((FIX / "crafted_cases.json").read_text())

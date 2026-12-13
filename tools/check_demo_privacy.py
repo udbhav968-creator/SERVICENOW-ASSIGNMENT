@@ -2,7 +2,9 @@
 
     python tools/check_demo_privacy.py      (needs playwright + chromium)
 """
-import asyncio, pathlib, sys
+import asyncio
+import pathlib
+import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 from nexus.intake import redact   # noqa: E402

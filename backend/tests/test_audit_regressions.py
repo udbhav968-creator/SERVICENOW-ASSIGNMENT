@@ -1,7 +1,6 @@
 """Regression tests for findings of the deep audit (docs/AUDIT.md). Each test names its finding."""
 import random
 
-import pytest
 from fastapi.testclient import TestClient
 
 from conftest import load_state
@@ -19,7 +18,8 @@ def _student_texts(c: Case):
 # A-1: explanations quoted the student's words, which flow into ServiceNow work notes and flags
 def test_A1_explanations_never_quote_the_student():
     cases = [Case.from_dict(c) for c in load_state(0)["cases"]]
-    import sys, pathlib
+    import sys
+    import pathlib
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools"))
     import fuzz_engines as fz
     r = random.Random(5)

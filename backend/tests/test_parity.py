@@ -3,7 +3,6 @@
 Fixtures are produced by tools/export_parity.py from demo/index.html, so this
 guards against the demo and the backend drifting apart.
 """
-import copy
 
 import pytest
 

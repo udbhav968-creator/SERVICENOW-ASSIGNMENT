@@ -107,7 +107,6 @@ def case_manager_queue(all_a: list[Assessment], day: int, managers: int = 3, cap
     Failing journeys that do not fit are `overflow`: a capacity problem a human must see, never silently
     dropped. At-risk journeys that do not fit are `deferred` to the department lead until tomorrow.
     """
-    from .echo import seen
 
     owned = [a for a in all_a if a.status != "resolved" and current_department(a.case, day) == "dos"]
     free = max(0, managers * capacity - len(owned))

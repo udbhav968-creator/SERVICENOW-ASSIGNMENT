@@ -6,7 +6,12 @@
 """
 from __future__ import annotations
 
-import argparse, json, pathlib, random, subprocess, sys
+import argparse
+import json
+import pathlib
+import random
+import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
@@ -65,7 +70,8 @@ def node_side(cases: list[dict]) -> list[dict]:
 
 
 def demo_side(cases: list[dict]) -> list[dict]:
-    import asyncio, tempfile
+    import asyncio
+    import tempfile
     from playwright.async_api import async_playwright
     html = (ROOT / "demo" / "index.html").read_text()
     hook = ("window.__assessMany=(cs)=>{const keep=S;try{S={...S,day:0,cases:cs};const A=cs.map(c=>{try{return assess(c)}catch(e){return{err:String(e)}}});"
@@ -101,12 +107,12 @@ def main() -> int:
     cases = [random_case(r, i) for i in range(a.n)]
     py, js = python_side(cases), node_side(cases)
     problems = []
-    for c, p, j in zip(cases, py, js):
+    for c, p, j in zip(cases, py, js, strict=True):
         if "error" in p or "error" in j or p != j:
             problems.append(("python-vs-echocore", c, p, j))
     if a.demo:
         dm = demo_side(cases)
-        for c, p, d in zip(cases, py, dm):
+        for c, p, d in zip(cases, py, dm, strict=True):
             pp = {k: p.get(k) for k in ("status", "level", "score", "kinds", "action")} if "error" not in p else p
             if "error" in d or pp != d:
                 problems.append(("python-vs-demo", c, pp, d))

@@ -574,6 +574,9 @@ function drawMap(svg,c,lv){
   s+=`<rect x="${x}" y="${cy-nh/2}" width="${nw}" height="${nh}" rx="12" style="fill:${d==='end'?'var(--bg)':'var(--pan2)'};stroke:${stroke};stroke-width:${isCur||d==='end'?2.5:1.5}"/><text x="${X(i)}" y="${cy+5}" text-anchor="middle" style="fill:${d==='end'?endCol:'var(--ink)'};font-size:14px;font-weight:${isCur?600:500}">${esc(lab)}</text>`;
 });
  svg.innerHTML=s;
+ // Screen readers get the journey in words: the picture alone says nothing to them.
+ const hops=p.map((d,i)=>i&&p.slice(0,i).includes(d)?`back to ${dn(d)}`:dn(d));
+ svg.setAttribute('aria-label',`Journey of ${c.name}: student, then ${hops.join(', then ')}. ${st==='resolved'?'Helped, confirmed by the student.':st==='verifying'?'Support given, waiting for the student to confirm.':bad?'No help yet.':'In progress.'}`);
 }
 
 function command(A){

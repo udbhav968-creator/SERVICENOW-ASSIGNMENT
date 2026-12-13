@@ -14,6 +14,8 @@ takes exactly that shape of data.
 """
 from __future__ import annotations
 
+import sys
+
 import argparse
 import math
 import random
@@ -276,7 +278,7 @@ def report(n_per_scenario: int = 60, seed: int = 7) -> dict:
         ttd = [t for t in (time_to_detection(x) for x in xs) if t is not None] if failed else []
         per_scenario.append({"scenario": name, "truly_failed": failed, "n": len(xs),
                              "alert_rate": lv.count("failing") / len(xs),
-                             "watch_rate": sum(l in ("failing", "risk") for l in lv) / len(xs),
+                             "watch_rate": sum(x in ("failing", "risk") for x in lv) / len(xs),
                              "median_days_to_alert": statistics.median(ttd) if ttd else None})
 
     fairness = []
@@ -322,7 +324,7 @@ def learn_weights(rows: list[tuple], seed: int = 7, epochs: int = 400, lr: float
         gw, gb = [0.0] * len(keys), 0.0
         for kinds, u, y, _ in train:
             x = feats(kinds, u)
-            z = b + sum(wi * xi for wi, xi in zip(w, x))
+            z = b + sum(wi * xi for wi, xi in zip(w, x, strict=True))
             p = 1 / (1 + math.exp(-max(-30, min(30, z))))
             g = p - (1.0 if y else 0.0)
             gb += g
@@ -330,10 +332,10 @@ def learn_weights(rows: list[tuple], seed: int = 7, epochs: int = 400, lr: float
                 gw[i] += g * xi
         n = len(train)
         b -= lr * gb / n
-        w = [wi - lr * (gwi / n + l2 * wi) for wi, gwi in zip(w, gw)]
+        w = [wi - lr * (gwi / n + l2 * wi) for wi, gwi in zip(w, gw, strict=True)]
 
     def predict_learned(kinds, u, current):
-        return b + sum(wi * xi for wi, xi in zip(w, feats(kinds, u))) >= 0
+        return b + sum(wi * xi for wi, xi in zip(w, feats(kinds, u), strict=True)) >= 0
 
     def predict_current(kinds, u, current):   # ECHO's real verdict with today's hand-set weights
         return bool(current)
@@ -346,8 +348,8 @@ def learn_weights(rows: list[tuple], seed: int = 7, epochs: int = 400, lr: float
 
     # Map the logistic model onto ECHO's 0-100 scale: the decision boundary (z = 0) lands on 60.
     scale = 60 / -b if b < 0 else None
-    suggested = {k: (round(max(0.0, wi) * scale) if scale else None) for k, wi in zip(keys, w)}
-    return {"train": len(train), "test": len(test), "intercept": b, "coefficients": dict(zip(keys, w)),
+    suggested = {k: (round(max(0.0, wi) * scale) if scale else None) for k, wi in zip(keys, w, strict=True)}
+    return {"train": len(train), "test": len(test), "intercept": b, "coefficients": dict(zip(keys, w, strict=True)),
             "suggested_weights": suggested,
             "current_rule_on_test": score(predict_current) if all(x[3] is not None for x in test) else None,
             "learned_rule_on_test": score(predict_learned)}
@@ -409,7 +411,14 @@ def to_markdown(rep: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _utf8_stdout() -> None:
+    """Windows consoles and redirected output may use cp1252, which cannot print the arrows in this report."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv=None) -> int:
+    _utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--n", type=int, default=60, help="journeys per scenario")
     ap.add_argument("--seed", type=int, default=7)
@@ -417,7 +426,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     md = to_markdown(report(args.n, args.seed))
     if args.md:
-        open(args.md, "w").write(md)
+        with open(args.md, "w", encoding="utf-8") as f:
+            f.write(md)
         print(f"wrote {args.md}")
     else:
         print(md)
