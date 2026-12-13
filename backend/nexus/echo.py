@@ -10,16 +10,23 @@ from __future__ import annotations
 import math
 import re
 
-from .model import (DEPARTMENTS as D, MEANINGFUL, STALL_DAYS, URGENCY_LABEL, URGENCY_MULT,
+from .model import (AGE_DAYS, DEPARTMENTS as D, MEANINGFUL, STALL_DAYS, URGENCY_LABEL, URGENCY_MULT,
                     Assessment, Case, Event, Finding)
 
 _STOP = set("i my me the and a an to of for in on is it am be but so that this was have has not can at "
-            "with we are i'm i've don't can't still need from because before about been".split())
+            "with we are i'm i've don't can't still need from because before about been "
+            # romanised Hindi function words, common in Indian student messages
+            "mera mere meri mujhe main hai hain nahi nahin aur bhi raha rahi rahe tha thi kya kar karna par toh yeh woh hum".split())
+# Romanised Hindi -> English, so "fees nahi bhari, neend nahi aati" matches "fees unpaid, can't sleep".
+_NORMALISE = {"paise": "money", "paisa": "money", "neend": "sleep", "pareshan": "stress", "tension": "stress",
+              "pariksha": "exam", "imtihan": "exam", "kiraya": "rent", "padhai": "study", "naukri": "job",
+              "akela": "lonely", "udaas": "sad", "bimar": "ill", "chutti": "leave", "bhari": "paid"}
+_RESOLVED_RE = re.compile(r"thank|sorted|resolved|solved|fixed now|ho gaya|all good|no longer need")
 
 
 def tokens(s: str) -> set[str]:
     words = re.sub(r"[^a-z' ]", " ", s.lower()).split()
-    return {re.sub(r"s$", "", w) for w in words if len(w) > 2 and w not in _STOP}
+    return {re.sub(r"s$", "", _NORMALISE.get(w, w)) for w in words if len(w) > 2 and w not in _STOP}
 
 
 def similarity(a: str, b: str) -> float:
@@ -59,8 +66,9 @@ def current_department(case: Case, day: int) -> str:
 def status(case: Case, day: int) -> str:
     ev = seen(case, day)
     idx = [i for i, e in enumerate(ev) if e.t == "sup"]
-    if not idx:
-        return "open"
+    if not idx:   # no support recorded: resolved only if the student told us they are fine
+        verdicts = [e for e in ev if e.t in ("vyes", "vno")]
+        return "resolved" if verdicts and verdicts[-1].t == "vyes" else "open"
     after = ev[idx[-1] + 1:]
     if any(e.t == "vyes" for e in after):
         return "resolved"
@@ -132,8 +140,12 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
     if ho and stu and stu.d < ho.d and st != "verifying":
         gap = day - max(ho.d, sf.d if sf else -10**9)
         if gap >= (2 if u >= 4 else 3):
-            out.append(Finding("silent", 30 if u >= 3 else 20, "Student went quiet after handoff",
-                               f"No reply since being sent to {D[ho.dep]['name']} {day - ho.d} days ago"))
+            if _RESOLVED_RE.search(stu.x.lower()):
+                out.append(Finding("quiet", 8, "Quiet, possibly sorted",
+                                   f"Last message sounded resolved (“{stu.x[:60]}”). Ask before chasing."))
+            else:
+                out.append(Finding("silent", 30 if u >= 3 else 20, "Student went quiet after handoff",
+                                   f"No reply since being sent to {D[ho.dep]['name']} {day - ho.d} days ago"))
 
     msgs = [e for e in ev if e.by == "s" and e.t in ("sub", "smsg")]
     k, lre, deps = 0, None, []
@@ -148,6 +160,12 @@ def detect(case: Case, day: int, suppressed: frozenset[str] = frozenset()) -> li
     if k and not (cx and cx.d >= lre.d) and not (le and le.d >= lre.d):
         out.append(Finding("retell", 10 + 5 * k, f"Told the same story {k + 1} times",
                            "Near-identical messages to " + ", ".join(D[d]["name"] for d in deps)))
+
+    age = day - ev[0].d
+    if st == "open" and not has_support and not owned and age > AGE_DAYS[u]:
+        out.append(Finding("drift", 20 + min(15, age - AGE_DAYS[u]), f"No help after {age} days",
+                           f"Asked for help {age} days ago and has been through {len(set(path))} department(s), but nobody "
+                           f"has delivered support yet. The limit for {URGENCY_LABEL[u]} urgency is {AGE_DAYS[u]} days."))
 
     out = [f for f in out if f.k not in suppressed]
     out.sort(key=lambda f: -f.w)

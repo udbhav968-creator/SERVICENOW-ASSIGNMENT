@@ -66,7 +66,7 @@ def test_first_sync_writes_flags_scores_and_escalates_failing_cases():
     r = case_row(sn, "C-1042")
     assert (r["echo_level"], r["echo_score"]) == ("failing", 100)
     assert r["assignment_group"] == "grp-case-managers" and r["work_notes"].startswith("[ECHO]")
-    assert {f["detector"] for f in flags(sn, "C-1042")} == {"loop", "stall", "silent", "close", "retell"}
+    assert {f["detector"] for f in flags(sn, "C-1042")} == set(exp["C-1042"]["kinds"])
     assert case_row(sn, "C-1060")["echo_level"] == "resolved" and not flags(sn, "C-1060")
 
 
@@ -88,7 +88,7 @@ def test_flags_resolve_when_the_journey_is_fixed():
         sn.tables[EVENT].append({"sys_id": f"new{i}", "case": {"link": "x", "value": sid}, "event_type": t, "department": dep,
                                  "actor": by, "note": note, "occurred_at": f"2026-12-13 10:0{i}:00"})
     res = sync_flags(client, TODAY)
-    assert res.flags_resolved == 5 and res.escalated == []
+    assert res.flags_resolved == len(load_expected(0)["C-1042"]["kinds"]) and res.escalated == []
     assert all(f["state"] == "resolved" for f in flags(sn, "C-1042"))
     assert case_row(sn, "C-1042")["echo_level"] == "resolved"
 

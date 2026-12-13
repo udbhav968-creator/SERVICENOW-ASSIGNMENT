@@ -24,11 +24,19 @@ var EchoCore = (function () {
     };
     var URGENCY = { 1: 'low', 2: 'medium', 3: 'high', 4: 'critical' };
     var STALL_DAYS = { 1: 7, 2: 4, 3: 2, 4: 1 };
+    var AGE_DAYS = { 1: 21, 2: 14, 3: 7, 4: 3 };
     var MULT = { 1: 0.8, 2: 1.0, 3: 1.2, 4: 1.4 };
     var MEANINGFUL = { ack: 1, stf: 1, appt: 1, sup: 1, esc: 1, ctx: 1 };
     var STOP = {};
     ("i my me the and a an to of for in on is it am be but so that this was have has not can at with we are " +
-        "i'm i've don't can't still need from because before about been").split(' ').forEach(function (w) { STOP['$' + w] = 1; });
+        "i'm i've don't can't still need from because before about been " +
+        "mera mere meri mujhe main hai hain nahi nahin aur bhi raha rahi rahe tha thi kya kar karna par toh yeh woh hum")
+        .split(' ').forEach(function (w) { STOP['$' + w] = 1; });
+    // Romanised Hindi -> English, kept identical to backend/nexus/echo.py _NORMALISE
+    var NORM = { paise: 'money', paisa: 'money', neend: 'sleep', pareshan: 'stress', tension: 'stress', pariksha: 'exam',
+        imtihan: 'exam', kiraya: 'rent', padhai: 'study', naukri: 'job', akela: 'lonely', udaas: 'sad', bimar: 'ill',
+        chutti: 'leave', bhari: 'paid' };
+    var RESOLVED = /thank|sorted|resolved|solved|fixed now|ho gaya|all good|no longer need/;
 
     function name(dep) { return DEPT[dep] ? DEPT[dep].name : dep; }
     function short(dep) { return DEPT[dep] ? DEPT[dep].short : dep; }
@@ -48,7 +56,7 @@ var EchoCore = (function () {
         var set = {}, n = 0;
         String(s || '').toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).forEach(function (w) {
             if (w.length > 2 && !STOP['$' + w]) {
-                var stem = '$' + w.replace(/s$/, '');
+                var stem = '$' + (Object.prototype.hasOwnProperty.call(NORM, w) ? NORM[w] : w).replace(/s$/, '');
                 if (!set[stem]) { set[stem] = 1; n++; }
             }
         });
@@ -74,7 +82,10 @@ var EchoCore = (function () {
     function statusOf(ev) {
         var idx = -1, i, after;
         for (i = 0; i < ev.length; i++) { if (ev[i].t === 'sup') { idx = i; } }
-        if (idx < 0) { return 'open'; }
+        if (idx < 0) {   // no support recorded: resolved only if the student told us they are fine
+            var v = last(filter(ev, function (e) { return e.t === 'vyes' || e.t === 'vno'; }));
+            return v && v.t === 'vyes' ? 'resolved' : 'open';
+        }
         after = ev.slice(idx + 1);
         if (after.some(function (e) { return e.t === 'vyes'; })) { return 'resolved'; }
         if (after.some(function (e) { return e.t === 'vno'; })) { return 'open'; }
@@ -128,7 +139,11 @@ var EchoCore = (function () {
         if (ho && stu && stu.d < ho.d && st !== 'verifying') {
             gap = day - Math.max(ho.d, sf ? sf.d : -1e9);
             if (gap >= (u >= 4 ? 2 : 3)) {
-                F.push({ k: 'silent', w: u >= 3 ? 30 : 20, h: 'Student went quiet after handoff', x: 'No reply since being sent to ' + name(ho.dep) + ' ' + (day - ho.d) + ' days ago' });
+                if (RESOLVED.test(String(stu.x || '').toLowerCase())) {
+                    F.push({ k: 'quiet', w: 8, h: 'Quiet, possibly sorted', x: 'Last message sounded resolved (\u201c' + String(stu.x).slice(0, 60) + '\u201d). Ask before chasing.' });
+                } else {
+                    F.push({ k: 'silent', w: u >= 3 ? 30 : 20, h: 'Student went quiet after handoff', x: 'No reply since being sent to ' + name(ho.dep) + ' ' + (day - ho.d) + ' days ago' });
+                }
             }
         }
 
@@ -144,6 +159,12 @@ var EchoCore = (function () {
         var cx = lastOfType(ev, 'ctx');
         if (k && !(cx && cx.d >= lre.d) && !(le && le.d >= lre.d)) {
             F.push({ k: 'retell', w: 10 + 5 * k, h: 'Told the same story ' + (k + 1) + ' times', x: 'Near-identical messages to ' + deps.map(name).join(', ') });
+        }
+        var age = day - ev[0].d, nDeps = 0, uniq = {};
+        path.forEach(function (d) { if (!uniq['$' + d]) { uniq['$' + d] = 1; nDeps++; } });
+        if (st === 'open' && !hasSup && !owned && age > AGE_DAYS[u]) {
+            F.push({ k: 'drift', w: 20 + Math.min(15, age - AGE_DAYS[u]), h: 'No help after ' + age + ' days',
+                x: 'Asked for help ' + age + ' days ago and has been through ' + nDeps + ' department(s), but nobody has delivered support yet. The limit for ' + URGENCY[u] + ' urgency is ' + AGE_DAYS[u] + ' days.' });
         }
         return F;
     }

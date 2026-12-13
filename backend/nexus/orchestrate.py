@@ -39,7 +39,10 @@ def next_best_action(a: Assessment, all_a: list[Assessment], day: int) -> dict:
                     "why": f"{URGENCY_LABEL[c.u].capitalize()} urgency and no reply since the handoff. Email alone isn't reaching them."}
         return {"key": "reach", "headline": "Send a friendly nudge with one clear next step",
                 "why": "The student stopped replying after being referred. A short message with a booked slot usually restarts it."}
-    if "stall" in kinds:
+    if "quiet" in kinds:
+        return {"key": "ver", "headline": "Check in: they may already be sorted",
+                "why": "The student stopped replying, but their last message sounded resolved. Ask before chasing."}
+    if kinds & {"stall", "drift"}:
         load = department_load(cur, all_a, day)
         pct = round(load / D[cur]["cap"] * 100)
         return {"key": "esc", "headline": f"Escalate to the {D[cur]['name']} lead, 24-hour deadline",

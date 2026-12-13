@@ -112,3 +112,43 @@ def test_similarity_bounds():
 def test_score_is_capped_at_100():
     seed = __import__("json").loads(open(__file__.replace("test_echo.py", "fixtures/state_day0.json")).read())
     assert max(assess(Case.from_dict(c), 0).score for c in seed["cases"]) == 100
+
+
+# ---------- v2 detectors ----------
+
+def test_journey_drifting_without_any_support():
+    # medium urgency: new department every 3 days, never stalls, never loops, only 2 referrals
+    ev = [(-15, "sub", "adv", "s", "x"), (-12, "ref", "reg", "f"), (-11, "ack", "reg", "f"), (-8, "ref", "fin", "f"),
+          (-7, "ack", "fin", "f"), (-3, "stf", "fin", "f", "form sent"), (-1, "smsg", "fin", "s", "sent it")]
+    k = kinds(mk(ev, u=2))
+    assert k == ["drift"], k
+    assert "drift" not in kinds(mk(ev + [(-1, "sup", "fin", "f", "paid")], u=2))
+    assert "drift" not in kinds(mk(ev + [(-1, "esc", "dos", "f", "owner")], u=2))   # owned
+
+
+def test_drift_limit_depends_on_urgency():
+    ev = [(-4, "sub", "cou", "s", "x"), (-1, "ack", "cou", "f")]
+    assert "drift" in kinds(mk(ev, u=4)) and "drift" not in kinds(mk(ev, u=3))
+
+
+def test_quiet_but_sounded_resolved_is_a_soft_flag():
+    ev = [(-8, "sub", "adv", "s", "need a transcript"), (-6, "smsg", "adv", "s", "Thanks, the registrar link worked"),
+          (-5, "ref", "reg", "f"), (-4, "ack", "reg", "f")]
+    a = assess(mk(ev), 0)
+    assert "quiet" in a.kinds() and "silent" not in a.kinds() and a.level == "ok"
+    from nexus.orchestrate import next_best_action
+    assert next_best_action(a, [a], 0)["key"] == "ver"
+
+
+def test_student_saying_they_are_fine_resolves_without_support():
+    c = mk([(-5, "sub", "adv", "s", "x"), (-1, "vsent", "adv", "sys"), (0, "vyes", "adv", "s", "all good")])
+    assert status(c, 0) == "resolved" and assess(c, 0).level == "resolved"
+    assert status(mk([(-5, "sub", "adv", "s", "x"), (0, "vno", "adv", "s", "no")]), 0) == "open"
+
+
+def test_hinglish_retelling_is_recognised():
+    a = "Meri hostel fees nahi bhari, neend nahi aati, exams paas hai"
+    b = "Hostel fees unpaid and I can't sleep, exams are near"
+    assert similarity(a, b) >= 0.3
+    c = mk([(-6, "sub", "adv", "s", a), (-5, "ref", "fin", "f"), (-4, "smsg", "fin", "s", b)])
+    assert "retell" in kinds(c)

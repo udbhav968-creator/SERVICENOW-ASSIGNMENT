@@ -48,3 +48,12 @@ test('similarity handles empty and unrelated text', () => {
     assert.strictEqual(EchoCore.similarity('visa letter', 'hostel leak'), 0);
     assert.strictEqual(EchoCore.similarity('fees unpaid exams', 'fees unpaid exams'), 1);
 });
+
+test('EchoCore matches the Python engine on crafted edge cases, including explanation text', () => {
+    for (const c of load('crafted_cases.json')) {
+        const r = EchoCore.assess({ events: c.events, urgency: c.urgency, day: 0 });
+        assert.deepStrictEqual(
+            { status: r.status, level: r.level, score: r.score, kinds: r.findings.map((f) => f.k), details: r.findings.map((f) => f.x) },
+            c.expected, c.name);
+    }
+});

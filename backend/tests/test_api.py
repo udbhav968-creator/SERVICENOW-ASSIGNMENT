@@ -12,8 +12,11 @@ def fresh():
 
 
 def test_summary_matches_the_demo():
+    from collections import Counter
+    from conftest import load_expected
+    want = Counter(e["level"] for e in load_expected(0).values())
     s = client.get("/api/summary").json()
-    assert (s["journeys"], s["failing"], s["at_risk"], s["resolved"]) == (38, 5, 4, 8)
+    assert (s["journeys"], s["failing"], s["at_risk"], s["resolved"]) == (38, want["failing"], want["risk"], want["resolved"])
     assert s["closed_in_referral_system"] > s["confirmed_by_student"]
     assert s["detectors"]["loop"] == 3
 

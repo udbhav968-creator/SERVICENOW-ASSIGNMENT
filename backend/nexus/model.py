@@ -21,6 +21,8 @@ DEPARTMENTS: dict[str, dict[str, Any]] = {
 URGENCY_LABEL = {1: "low", 2: "medium", 3: "high", 4: "critical"}
 # Days without a meaningful staff action before a case counts as stalled.
 STALL_DAYS = {1: 7, 2: 4, 3: 2, 4: 1}
+# Days from the first request with no support at all before the journey itself counts as drifting.
+AGE_DAYS = {1: 21, 2: 14, 3: 7, 4: 3}
 # Risk multiplier by urgency.
 URGENCY_MULT = {1: 0.8, 2: 1.0, 3: 1.2, 4: 1.4}
 
@@ -37,9 +39,11 @@ DETECTORS = [
     ("close", "False completion", "The referral system marked the case complete but no support was recorded."),
     ("stall", "Stalled case", "No meaningful staff action for longer than the urgency allows."),
     ("silent", "Student went quiet", "No student message since the last handoff for 3 days (2 if critical)."),
+    ("quiet", "Quiet, possibly sorted", "The student went quiet, but their last message sounded resolved: check in rather than chase."),
     ("retell", "Repeated explanation", "Near-identical messages to different departments and no context was shared."),
     ("vno", "Help didn't work", 'The student answered the verification check-in with "no".'),
     ("unver", "Unverified help", "Support was recorded but nobody confirmed it with the student."),
+    ("drift", "Journey drifting", "No support delivered since the first request, for longer than the urgency allows (3/7/14/21 days)."),
 ]
 
 

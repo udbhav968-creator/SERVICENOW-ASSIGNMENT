@@ -309,6 +309,7 @@ const D={
 };
 const URG={1:'low',2:'medium',3:'high',4:'critical'};
 const THR={1:7,2:4,3:2,4:1};
+const AGE={1:21,2:14,3:7,4:3};
 const MEAN=new Set(['ack','stf','appt','sup','esc','ctx']);
 const LBL={sub:'Asked for help',ref:'Referred to',ack:'Acknowledged by',smsg:'Student wrote to',stf:'Staff reached out',appt:'Appointment with',sup:'Support delivered by',done:'Referral marked complete',vsent:'Check-in sent',vyes:'Student confirmed help',vno:'Student says not helped',esc:'Owner assigned:',ctx:'Context shared with'};
 const DETS=[
@@ -317,9 +318,11 @@ const DETS=[
  ['close','False completion','The referral system marked the case complete but no support was recorded.'],
  ['stall','Stalled case','No meaningful staff action for longer than the urgency allows: 1 day critical, 2 high, 4 medium, 7 low.'],
  ['silent','Student went quiet','No student message since the last handoff for 3 days (2 if critical).'],
+ ['quiet','Quiet, possibly sorted','The student went quiet, but their last message sounded resolved: check in rather than chase.'],
  ['retell','Repeated explanation','The student has sent near-identical messages to different departments and no context was shared.'],
  ['vno','Help didn\'t work','The student answered the verification check-in with "no".'],
- ['unver','Unverified help','Support was recorded but nobody confirmed it with the student.']
+ ['unver','Unverified help','Support was recorded but nobody confirmed it with the student.'],
+ ['drift','Journey drifting','No support delivered since the first request, for longer than the urgency allows: 3 days critical, 7 high, 14 medium, 21 low.']
 ];
 
 /* ---------- seed data ---------- */
@@ -424,9 +427,11 @@ const seen=c=>c.ev.filter(e=>e.d<=S.day);
 const last=(E,t)=>E.filter(e=>e.t===t).at(-1);
 function path(c){const p=[];for(const e of seen(c)){if(e.t==='sub'||e.t==='ref'||e.t==='esc'){if(p.at(-1)!==e.dep)p.push(e.dep)}}return p}
 const cur=c=>path(c).at(-1);
-function status(c){const E=seen(c);const i=E.map(e=>e.t).lastIndexOf('sup');if(i<0)return'open';const a=E.slice(i+1);if(a.some(e=>e.t==='vyes'))return'resolved';if(a.some(e=>e.t==='vno'))return'open';return'verifying'}
-const STOP=new Set('i my me the and a an to of for in on is it am be but so that this was have has not can at with we are i\'m i\'ve don\'t can\'t still need from because before about been'.split(' '));
-const toks=s=>new Set(s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.replace(/s$/,'')));
+function status(c){const E=seen(c);const i=E.map(e=>e.t).lastIndexOf('sup');if(i<0){const v=E.filter(e=>e.t==='vyes'||e.t==='vno').at(-1);return v&&v.t==='vyes'?'resolved':'open'}const a=E.slice(i+1);if(a.some(e=>e.t==='vyes'))return'resolved';if(a.some(e=>e.t==='vno'))return'open';return'verifying'}
+const STOP=new Set('i my me the and a an to of for in on is it am be but so that this was have has not can at with we are i\'m i\'ve don\'t can\'t still need from because before about been mera mere meri mujhe main hai hain nahi nahin aur bhi raha rahi rahe tha thi kya kar karna par toh yeh woh hum'.split(' '));
+const NORM={paise:'money',paisa:'money',neend:'sleep',pareshan:'stress',tension:'stress',pariksha:'exam',imtihan:'exam',kiraya:'rent',padhai:'study',naukri:'job',akela:'lonely',udaas:'sad',bimar:'ill',chutti:'leave',bhari:'paid'};
+const RESOLVED=/thank|sorted|resolved|solved|fixed now|ho gaya|all good|no longer need/;
+const toks=s=>new Set(s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>(Object.hasOwn(NORM,w)?NORM[w]:w).replace(/s$/,'')));
 function sim(a,b){const A=toks(a),B=toks(b);let n=0;A.forEach(w=>B.has(w)&&n++);return A.size&&B.size?n/Math.sqrt(A.size*B.size):0}
 
 function detect(c){
@@ -453,12 +458,14 @@ function detect(c){
  const stu=E.filter(e=>e.by==='s').at(-1),ho=[...refs,...escs].sort((a,b)=>a.d-b.d).at(-1),sf=last(E,'stf');
  if(ho&&stu&&stu.d<ho.d&&st!=='verifying'){
   const an=Math.max(ho.d,sf?sf.d:-1e9),g=S.day-an;
-  if(g>=(c.u>=4?2:3))F.push({k:'silent',w:c.u>=3?30:20,h:'Student went quiet after handoff',x:`No reply since being sent to ${D[ho.dep].n} ${S.day-ho.d} days ago`});
+  if(g>=(c.u>=4?2:3)){if(RESOLVED.test(stu.x.toLowerCase()))F.push({k:'quiet',w:8,h:'Quiet, possibly sorted',x:`Last message sounded resolved (“${stu.x.slice(0,60)}”). Ask before chasing.`});else F.push({k:'silent',w:c.u>=3?30:20,h:'Student went quiet after handoff',x:`No reply since being sent to ${D[ho.dep].n} ${S.day-ho.d} days ago`})}
  }
  const ms=E.filter(e=>e.by==='s'&&(e.t==='sub'||e.t==='smsg'));let k=0,lre=null;const dd=new Set();
  ms.forEach((m,i)=>{if(ms.slice(0,i).some(o=>o.dep!==m.dep&&sim(o.x,m.x)>=.3)){k++;lre=m;dd.add(m.dep);ms.slice(0,i).forEach(o=>dd.add(o.dep))}});
  const cx=last(E,'ctx');
  if(k&&!(cx&&cx.d>=lre.d)&&!(le&&le.d>=lre.d))F.push({k:'retell',w:10+5*k,h:`Told the same story ${k+1} times`,x:`Near-identical messages to ${[...dd].map(d=>D[d].n).join(', ')}`});
+ const age=S.day-E[0].d;
+ if(st==='open'&&!hasSup&&!owned&&age>AGE[c.u])F.push({k:'drift',w:20+Math.min(15,age-AGE[c.u]),h:`No help after ${age} days`,x:`Asked for help ${age} days ago and has been through ${new Set(p).size} department(s), but nobody has delivered support yet. The limit for ${URG[c.u]} urgency is ${AGE[c.u]} days.`});
  return F.sort((a,b)=>b.w-a.w);
 }
 const MULT={1:.8,2:1,3:1.2,4:1.4};
@@ -475,7 +482,8 @@ function nba(a,A){
  if(k.has('vno'))return{k:'own',h:'Reopen and assign one case manager',why:`The student told us the fix didn't work. One named owner from the Dean of Students office follows it through instead of another ticket.`};
  if(k.has('loop')||k.has('chain')||k.has('close'))return{k:'own',h:'Stop the loop: one owner and a joint meeting',why:`${p.length} departments have each handed this on. A case manager owns it and books one meeting with ${names}.`};
  if(k.has('silent'))return c.u>=3?{k:'reach',h:'Welfare check: call or SMS the student today',why:`${URG[c.u][0].toUpperCase()+URG[c.u].slice(1)} urgency and no reply since the handoff. Email alone isn't reaching them.`}:{k:'reach',h:'Send a friendly nudge with one clear next step',why:'The student stopped replying after being referred. A short message with a booked slot usually restarts it.'};
- if(k.has('stall')){const l=loadOf(cd,A),pc=Math.round(l/D[cd].cap*100);return{k:'esc',h:`Escalate to the ${D[cd].n} lead, 24-hour deadline`,why:`${D[cd].n} is at ${pc}% of capacity and usually replies in ${D[cd].resp} days, but this case has waited longer than its urgency allows.`}}
+ if(k.has('quiet'))return{k:'ver',h:'Check in: they may already be sorted',why:'The student stopped replying, but their last message sounded resolved. Ask before chasing.'};
+ if(k.has('stall')||k.has('drift')){const l=loadOf(cd,A),pc=Math.round(l/D[cd].cap*100);return{k:'esc',h:`Escalate to the ${D[cd].n} lead, 24-hour deadline`,why:`${D[cd].n} is at ${pc}% of capacity and usually replies in ${D[cd].resp} days, but this case has waited longer than its urgency allows.`}}
  if(k.has('retell'))return{k:'ctx',h:`Share the context passport with ${D[cd].n}`,why:"The student has explained the same problem more than once. Sharing the consented summary means they won't have to again."};
  if(a.st==='verifying')return{k:'ver',h:'Ask the student if it worked',why:'Support is recorded, but only the student can confirm it helped.'};
  if(a.st==='resolved')return{k:null,h:'Closed and verified',why:'The student confirmed they got the help they needed.'};

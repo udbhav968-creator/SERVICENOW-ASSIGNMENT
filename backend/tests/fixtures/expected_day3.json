@@ -7,6 +7,7 @@
   "kinds": [
    "loop",
    "stall",
+   "drift",
    "silent",
    "close",
    "retell"
@@ -28,6 +29,7 @@
   "kinds": [
    "loop",
    "stall",
+   "drift",
    "close",
    "retell"
   ],
@@ -42,10 +44,11 @@
  {
   "id": "C-1051",
   "status": "open",
-  "level": "risk",
-  "score": 42,
+  "level": "failing",
+  "score": 73,
   "kinds": [
-   "stall"
+   "stall",
+   "drift"
   ],
   "action": "esc",
   "current": "dis",
@@ -57,10 +60,11 @@
   "id": "C-1055",
   "status": "open",
   "level": "failing",
-  "score": 85,
+  "score": 100,
   "kinds": [
    "stall",
-   "silent"
+   "silent",
+   "drift"
   ],
   "action": "reach",
   "current": "cou",
@@ -73,10 +77,11 @@
   "id": "C-1066",
   "status": "open",
   "level": "failing",
-  "score": 68,
+  "score": 94,
   "kinds": [
    "silent",
-   "stall"
+   "stall",
+   "drift"
   ],
   "action": "reach",
   "current": "fin",
