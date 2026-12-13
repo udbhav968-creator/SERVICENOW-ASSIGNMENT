@@ -66,7 +66,8 @@ def test_intake_preview_and_create():
     prev = client.post("/api/intake", json={"text": text}).json()
     assert "case" not in prev and prev["request"]["route"][0]["dept"] == "fin"
     made = client.post("/api/intake", json={"text": text, "name": "Asha", "create": True}).json()
-    assert made["case"]["id"] == "C-1101" and made["case"]["student"] == "Asha"
+    assert made["case_id"] == "C-1101" and made["tracking_token"] and "case" not in made   # students get a link, not staff data
+    assert client.get("/api/cases/C-1101").json()["student"] == "Asha"
     assert client.get("/api/summary").json()["journeys"] == 39
     assert client.post("/api/intake", json={"text": "short"}).status_code == 422
 

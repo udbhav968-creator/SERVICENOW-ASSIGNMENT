@@ -1,4 +1,5 @@
-import json, pathlib, sys
+import json, os, pathlib, sys
+os.environ.setdefault("NEXUS_DB", ":memory:")   # never write a database file during tests
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 FIX = pathlib.Path(__file__).parent / "fixtures"
 

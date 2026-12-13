@@ -95,3 +95,38 @@ def apply_action(kind: str, case: Case, day: int) -> str:
         msg = "Check-in sent to the student."
     case.ev.sort(key=lambda e: e.d)
     return msg
+
+
+def case_manager_queue(all_a: list[Assessment], day: int, managers: int = 3, capacity: int = 8) -> dict:
+    """Who should the case managers take on today, given how many cases they can actually hold?
+
+    Owned journeys (currently with the Dean of Students' case managers) use up capacity. Flagged
+    journeys are ranked: failing before at-risk, then score, urgency and age. What fits is `take_now`.
+    Failing journeys that do not fit are `overflow`: a capacity problem a human must see, never silently
+    dropped. At-risk journeys that do not fit are `deferred` to the department lead until tomorrow.
+    """
+    from .echo import seen
+
+    owned = [a for a in all_a if a.status != "resolved" and current_department(a.case, day) == "dos"]
+    free = max(0, managers * capacity - len(owned))
+    flagged = [a for a in all_a if a.level in ("failing", "risk") and current_department(a.case, day) != "dos"]
+
+    def age(a):
+        return day - seen(a.case, day)[0].d
+
+    flagged.sort(key=lambda a: (a.level != "failing", -a.score, -a.case.u, -age(a)))
+    item = lambda a: {"id": a.case.id, "student": a.case.name, "level": a.level, "score": a.score, "urgency": a.case.u,
+                      "days_open": age(a), "top_finding": a.findings[0].h if a.findings else "",
+                      "next_best_action": next_best_action(a, all_a, day)["headline"]}
+    take, overflow, deferred = [], [], []
+    for a in flagged:
+        if len(take) < free:
+            take.append(item(a))
+        elif a.level == "failing":
+            overflow.append(item(a))
+        else:
+            deferred.append(item(a))
+    return {"managers": managers, "capacity_per_manager": capacity, "owned_open": len(owned), "free_slots": free,
+            "take_now": take, "overflow": overflow, "deferred": deferred,
+            "note": (f"{len(overflow)} failing journeys exceed case-manager capacity: add cover or escalate to the Dean today."
+                     if overflow else "Every failing journey fits within case-manager capacity.")}
