@@ -12,5 +12,5 @@ answer = (function () {
     if (current.getValue('actor') !== 's') { return true; }
     if (current.getValue('event_type') === 'vyes' || current.getValue('event_type') === 'vno') { return true; }
     // getValue() returns a string for booleans; accept both "1" and "true" rather than depend on which.
-    return /^(1|true)$/.test(String(current['case'].getRefRecord().getValue('consent_words')));
+    return /^(1|true)$/.test(String(current.support_case.getRefRecord().getValue('consent_words')));
 })();

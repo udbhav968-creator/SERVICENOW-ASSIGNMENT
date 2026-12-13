@@ -16,7 +16,7 @@ function setup(opts = {}) {
     return { p, ids, svc: new p.EchoService() };
 }
 const caseRow = (p, sid) => p.table(p.T.CASE).find((r) => r.sys_id === sid);
-const flagsOf = (p, sid) => p.table(p.T.FLAG).filter((f) => f.case === sid);
+const flagsOf = (p, sid) => p.table(p.T.FLAG).filter((f) => f.support_case === sid);
 
 test('scanAll reproduces the demo: level, score and flags for all 38 cases', () => {
     const { p, ids, svc } = setup();
@@ -64,7 +64,7 @@ test('flags resolve when the student confirms help', () => {
     svc.scanAll();
     const sid = ids['C-1042'];
     [['esc', 'dos', 'f'], ['sup', 'fin', 'f'], ['vyes', 'fin', 's']].forEach(([t, dep, by], i) =>
-        p.table('x_nexus_case_event').push({ sys_id: 'n' + i, case: sid, event_type: t, department: dep, actor: by, note: t,
+        p.table('x_nexus_case_event').push({ sys_id: 'n' + i, support_case: sid, event_type: t, department: dep, actor: by, note: t,
             occurred_at: '2026-12-13 03:0' + i + ':00', sys_created_on: 'z' + i }));
     const gr = new p.GlideRecord('x_nexus_support_case');
     gr.get(sid);
@@ -76,7 +76,7 @@ test('flags resolve when the student confirms help', () => {
 test('race: a duplicate insert caught by the unique index becomes an update', () => {
     const { p, ids, svc } = setup();
     const sid = ids['C-1042'];
-    p.table('x_nexus_echo_flag').push({ sys_id: 'other-process', case: sid, detector: 'loop', state: 'open', weight: 1, headline: 'old', detail: 'old' });
+    p.table('x_nexus_echo_flag').push({ sys_id: 'other-process', support_case: sid, detector: 'loop', state: 'open', weight: 1, headline: 'old', detail: 'old' });
     svc._insertFlag(sid, { k: 'loop', w: 35, h: 'Circular referral', x: 'fresh' });
     const loops = flagsOf(p, sid).filter((f) => f.detector === 'loop');
     assert.strictEqual(loops.length, 1);
@@ -87,12 +87,12 @@ test('days are counted on the local (IST) calendar date, not the UTC date', () =
     // An event at 00:30 IST on 13 Dec is 19:00 UTC on 12 Dec. It must count as "today".
     const p = makePlatform({ tzOffsetMinutes: 330, now: '2026-12-13 04:00:00' });
     p.table('x_nexus_support_case').push({ sys_id: 'c1', number: 'T', priority: '2', active: 'true' });
-    p.table('x_nexus_case_event').push({ sys_id: 'e1', case: 'c1', event_type: 'sub', department: 'cou', actor: 's', note: 'x',
+    p.table('x_nexus_case_event').push({ sys_id: 'e1', support_case: 'c1', event_type: 'sub', department: 'cou', actor: 's', note: 'x',
         occurred_at: '2026-12-12 19:00:00', sys_created_on: '1' });
     const ev = new p.EchoService()._eventsFor(['c1'], new p.EchoService()._localDay());
     assert.strictEqual(ev.c1[0].d, 0);
     const utc = makePlatform({ tzOffsetMinutes: 0, now: '2026-12-13 04:00:00' });
-    utc.table('x_nexus_case_event').push({ sys_id: 'e1', case: 'c1', event_type: 'sub', department: 'cou', actor: 's', note: 'x',
+    utc.table('x_nexus_case_event').push({ sys_id: 'e1', support_case: 'c1', event_type: 'sub', department: 'cou', actor: 's', note: 'x',
         occurred_at: '2026-12-12 19:00:00', sys_created_on: '1' });
     assert.strictEqual(new utc.EchoService()._eventsFor(['c1'], new utc.EchoService()._localDay()).c1[0].d, -1);
 });

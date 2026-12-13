@@ -27,7 +27,7 @@ def case_row(sn, number):
 
 def flags(sn, number=None):
     sid = case_row(sn, number)["sys_id"] if number else None
-    return [f for f in sn.tables[FLAG] if sid is None or f["case"] == sid]
+    return [f for f in sn.tables[FLAG] if sid is None or f["support_case"] == sid]
 
 
 def test_priority_mapping_roundtrip():
@@ -85,7 +85,7 @@ def test_flags_resolve_when_the_journey_is_fixed():
     sid = case_row(sn, "C-1042")["sys_id"]
     for i, (t, dep, by, note) in enumerate([("esc", "dos", "f", "Owner assigned"), ("sup", "fin", "f", "Fee deferral approved"),
                                             ("vsent", "fin", "sys", "check-in"), ("vyes", "fin", "s", "Yes")]):
-        sn.tables[EVENT].append({"sys_id": f"new{i}", "case": {"link": "x", "value": sid}, "event_type": t, "department": dep,
+        sn.tables[EVENT].append({"sys_id": f"new{i}", "support_case": {"link": "x", "value": sid}, "event_type": t, "department": dep,
                                  "actor": by, "note": note, "occurred_at": f"2026-12-13 10:0{i}:00"})
     res = sync_flags(client, TODAY)
     assert res.flags_resolved == len(load_expected(0)["C-1042"]["kinds"]) and res.escalated == []

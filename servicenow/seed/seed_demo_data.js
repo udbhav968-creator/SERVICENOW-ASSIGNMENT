@@ -28,7 +28,7 @@
             g.setDisplayValueInternal(localDate(e.d) + ' 09:' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss);
             var ev = new GlideRecord(SVC.EVENT);
             ev.initialize();
-            ev.setValue('case', id); ev.setValue('event_type', e.t); ev.setValue('department', e.dep);
+            ev.setValue('support_case', id); ev.setValue('event_type', e.t); ev.setValue('department', e.dep);
             ev.setValue('actor', e.by); ev.setValue('note', e.x); ev.setValue('occurred_at', g.getValue());
             ev.insert();
             nEvents++;

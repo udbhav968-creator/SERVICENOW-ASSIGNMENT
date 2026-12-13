@@ -99,8 +99,8 @@
       "extends": null,
       "columns": [
         {
-          "name": "case",
-          "label": "Case",
+          "name": "support_case",
+          "label": "Support case",
           "type": "reference",
           "reference": "x_nexus_support_case",
           "cascade": "delete"
@@ -215,7 +215,7 @@
       ],
       "indexes": [
         [
-          "case",
+          "support_case",
           "occurred_at"
         ]
       ],
@@ -229,8 +229,8 @@
       "extends": null,
       "columns": [
         {
-          "name": "case",
-          "label": "Case",
+          "name": "support_case",
+          "label": "Support case",
           "type": "reference",
           "reference": "x_nexus_support_case",
           "cascade": "delete"
@@ -284,13 +284,13 @@
       ],
       "indexes": [
         [
-          "case",
+          "support_case",
           "detector"
         ]
       ],
       "unique": [
         [
-          "case",
+          "support_case",
           "detector"
         ]
       ],

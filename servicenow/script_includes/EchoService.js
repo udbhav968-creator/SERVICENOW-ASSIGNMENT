@@ -58,12 +58,12 @@ EchoService.prototype = {
     _eventsFor: function (caseIds, today) {
         var out = {}, gr = new GlideRecord(this.EVENT);
         caseIds.forEach(function (id) { out[id] = []; });
-        gr.addQuery('case', 'IN', caseIds.join(','));
+        gr.addQuery('support_case', 'IN', caseIds.join(','));
         gr.orderBy('occurred_at');
         gr.orderBy('sys_created_on');          // stable order for events in the same second
         gr.query();
         while (gr.next()) {
-            out[gr.getValue('case')].push({
+            out[gr.getValue('support_case')].push({
                 d: this._localDay(gr.getValue('occurred_at')) - today,
                 t: gr.getValue('event_type'), dep: gr.getValue('department'),
                 by: gr.getValue('actor') || 'sys', x: gr.getValue('note') || ''
@@ -76,10 +76,10 @@ EchoService.prototype = {
     _flagsFor: function (caseIds) {
         var out = {}, gr = new GlideRecord(this.FLAG);
         caseIds.forEach(function (id) { out[id] = {}; });
-        gr.addQuery('case', 'IN', caseIds.join(','));
+        gr.addQuery('support_case', 'IN', caseIds.join(','));
         gr.query();
         while (gr.next()) {
-            out[gr.getValue('case')][gr.getValue('detector')] = {
+            out[gr.getValue('support_case')][gr.getValue('detector')] = {
                 sys_id: gr.getUniqueValue(), state: gr.getValue('state'), weight: gr.getValue('weight'),
                 headline: gr.getValue('headline'), detail: gr.getValue('detail')
             };
@@ -184,11 +184,11 @@ EchoService.prototype = {
     _insertFlag: function (caseId, f) {
         var gr = new GlideRecord(this.FLAG);
         gr.initialize();
-        gr.setValue('case', caseId); gr.setValue('detector', f.k); gr.setValue('state', 'open');
+        gr.setValue('support_case', caseId); gr.setValue('detector', f.k); gr.setValue('state', 'open');
         gr.setValue('weight', f.w); gr.setValue('headline', f.h); gr.setValue('detail', f.x);
         if (gr.insert()) { return; }
         var again = new GlideRecord(this.FLAG);
-        again.addQuery('case', caseId);
+        again.addQuery('support_case', caseId);
         again.addQuery('detector', f.k);
         again.query();
         if (again.next() && again.getValue('state') !== 'false_positive') {

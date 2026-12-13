@@ -9,7 +9,7 @@ That last point matters. This is a self-audit, not an independent review. To com
 | | |
 |---|---|
 | Findings | **16**: 6 privacy and security issues (A-1, A-3 to A-7), 6 correctness bugs (A-2, A-8 to A-10, A-14, A-16), 4 quality issues (A-11 to A-13, A-15). IDs match the regression test names and the audit commit messages. A-14 to A-16 came from a second pass on the install path |
-| Fixed | All 16; all but A-4 and A-15 with a regression test or an automated check in CI |
+| Fixed | All 16; all but A-4 with a regression test or an automated check in CI |
 | Still unverified | Behaviour on a live ServiceNow instance; ECHO's accuracy on real students. See [What is still unverified](#what-is-still-unverified) |
 | Test state at audit end | 99 Python tests (97% line coverage), 28 Node tests, differential fuzzing on every build, lint clean, no known dependency vulnerabilities, no WCAG A/AA violations found by axe-core |
 
@@ -46,7 +46,7 @@ Severity is judged for a real deployment with real students. *High* means studen
 | A-12 | Low | SQLite connections were never closed. On Windows, an open file stays locked. | `Store.close()`, API shutdown hook | `ResourceWarning` is now a test failure |
 | A-13 | Low | `nexus.cli`, `nexus.sn_demo` and `nexus.evaluate` crashed with `UnicodeEncodeError` on Windows when output was redirected (cp1252 cannot encode "→"). | stdout reconfigured to UTF-8 | Reproduced with `PYTHONIOENCODING=cp1252`; entry-point smoke tests |
 | A-14 | **High** (install) | Every ServiceNow script hard-coded the scope `x_nexus`. On a Personal Developer Instance a scope **must** carry the instance's company code (for example `x_1234567_nexus`; it comes from `glide.appcreator.company.code` and cannot be removed), so every table name, role, property and event name would have been wrong and nothing would have run. | One `SCOPE` value in `EchoService`; tables, roles, property and event derive from it, including in the ACLs, ATF specs and the demo loader. `SN_SCOPE` does the same for the Python connector. `checkInstall()` reports a mismatch without writing anything | `service.test.js` and `acl.test.js` run the whole scan under `x_1234567_nexus`; `test_sn_scope_*` |
-| A-15 | Low (portability) | ACLs and the business rule read `current.case`. `case` is a reserved word: legal as a property name in ES5, but rejected by older Rhino compatibility modes. | `current['case']`, valid in every mode | Manual (`grep` finds no `.case` access) |
+| A-15 | Medium (install) | The event and flag tables linked to their case through a column named `case`. That is a reserved word in JavaScript (`current.case` fails in older Rhino modes) and in SQL. We could not confirm that ServiceNow accepts it as a column name, and finding out halfway through an install would mean rebuilding two tables. | Column renamed `support_case` in the schema, every script, the Python connector and the tests | All Node and Python tests use the new name; `grep` finds no `'case'` field access |
 | A-16 | Low | The `echo_flag.detector` choice list lacked `drift` and `quiet`, two detectors that write flags, so those flags would have been stored with a value missing from the choice list. | Choices added; the runbook is generated from the schema | `make check-generated` |
 
 Also found and fixed during the audit:

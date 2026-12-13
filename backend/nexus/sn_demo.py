@@ -31,7 +31,7 @@ def main() -> int:
     res = sync_flags(client, today)
     print(f"ECHO scan: {res.cases} cases -> {res.flags_created} flags written, {len(res.escalated)} escalated to case managers.\n")
     for r in sorted(sn.tables[CASE], key=lambda r: -int(r["echo_score"] or 0))[:6]:
-        fl = [f["headline"] for f in sn.tables[FLAG] if f["case"] == r["sys_id"]]
+        fl = [f["headline"] for f in sn.tables[FLAG] if f["support_case"] == r["sys_id"]]
         print(f"{r['number']}  {r['echo_level']:8} {r['echo_score']:>3}  {r['student_name']:<16} -> {r['assignment_group'] or '-'}")
         for h in fl[:3]:
             print(f"            flag: {h}")

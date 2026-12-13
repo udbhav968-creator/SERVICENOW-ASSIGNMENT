@@ -34,10 +34,10 @@ Everything needed to run ECHO inside a ServiceNow instance. Built for a free **P
 5. **System property** `x_nexus.case_manager_group` = the sys_id of that group.
 6. **Event Registry**: add `x_nexus.echo.failing`.
 7. **Script Includes**: create `EchoCore` and `EchoService`, paste the files. Leave *Client callable* off. In `EchoCore.js` you may delete the last line (`module.exports`), it is only for Node.
-8. **Business Rule** on `x_nexus_case_event`: when *after*, insert, advanced, run asynchronously. Paste `OnCaseEventInserted.js`.
+8. **Business Rule** on `x_nexus_case_event`: Advanced ✔, When = *async*, Insert ✔. Paste `OnCaseEventInserted.js`.
 9. **Scheduled Script Execution**: daily 06:00. Paste `EchoDailyScan.js`. Set **Run as** to a user whose time zone is the university's (for example Asia/Kolkata): ECHO counts days on that user's local calendar.
 10. **ACLs**: two read ACLs (row-level on `x_nexus_case_event`, field-level on `x_nexus_case_event.note`), scripts from `acls/`.
-11. **Unique index** on `x_nexus_echo_flag` (`case`, `detector`). EchoService relies on it to stay correct when the business rule and the daily scan assess the same case at the same moment.
+11. **Unique index** on `x_nexus_echo_flag` (`support_case`, `detector`). EchoService relies on it to stay correct when the business rule and the daily scan assess the same case at the same moment.
 12. **ATF**: two tests, each one *Run Server Side Script* step, from `atf/` (see `platform/PLATFORM_FEATURES.md` §6).
 
 ## Load the demo data

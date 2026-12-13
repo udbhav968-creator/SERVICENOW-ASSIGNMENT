@@ -20,6 +20,8 @@ ServiceNow names a scoped app after your instance's company code, so on a develo
 
 Create them in this order (the later two reference the first). Studio → *Create Application File* → *Table*. Untick *Create module* for the event and flag tables if you want a tidy menu. Column names in a scoped app get no `u_` prefix; type them exactly as below, because the scripts read them by name.
 
+Two things Studio does for you, which trip people up: it **adds the scope prefix** to table, role, property and event names (type `support_case`, get `<scope>_support_case`; if the prefix is already shown, type only the part after it), and it **fills in the column name from the label**. That guess is right for most columns; for the rows marked ⚠ below, overwrite it with the name shown.
+
 ### Support case: `<scope>_support_case`
 
 - [ ] *Extends table*: **Task** (`task`).
@@ -30,12 +32,12 @@ Create them in this order (the later two reference the first). Studio → *Creat
 |---|---|---|---|
 | Student | `student` | Reference | reference: `sys_user` |
 | Student name | `student_name` | String | max length 100 |
-| Programme and year | `programme` | String | max length 100 |
+| Programme and year | ⚠ `programme` | String | max length 100 |
 | Category | `category` | String | max length 60 |
 | Primary department | `primary_department` | Choice | choices (value = label unless shown): `adv`, `cou`, `fin`, `reg`, `dis`, `hou`, `int`, `car`, `dos` |
-| Student consents to departments reading their message | `consent_words` | True/False | default `true` |
-| Student consents to counselling sharing a note | `consent_counselling` | True/False | default `false` |
-| Structured summary | `ai_summary` | String | max length 1000 |
+| Student consents to departments reading their message | ⚠ `consent_words` | True/False | default `true` |
+| Student consents to counselling sharing a note | ⚠ `consent_counselling` | True/False | default `false` |
+| Structured summary | ⚠ `ai_summary` | String | max length 1000 |
 | ECHO score | `echo_score` | Integer | read only |
 | ECHO level | `echo_level` | Choice | read only; choices (value = label unless shown): `ok`, `risk`, `failing`, `resolved` |
 
@@ -49,14 +51,14 @@ Create them in this order (the later two reference the first). Studio → *Creat
 
 | Column label | Column name | Type | Settings |
 |---|---|---|---|
-| Case | `case` | Reference | reference: `<scope>_support_case`; on delete: cascade |
+| Support case | `support_case` | Reference | reference: `<scope>_support_case`; on delete: cascade |
 | Event type | `event_type` | Choice | choices (value = label unless shown): `sub` (Student asked for help), `ref` (Referred), `ack` (Acknowledged), `smsg` (Student message), `stf` (Staff outreach), `appt` (Appointment), `sup` (Support delivered), `done` (Referral marked complete), `vsent` (Check-in sent), `vyes` (Student confirmed help), `vno` (Student says not helped), `esc` (Owner assigned), `ctx` (Context shared) |
 | Department | `department` | Choice | choices (value = label unless shown): `adv`, `cou`, `fin`, `reg`, `dis`, `hou`, `int`, `car`, `dos` |
 | Actor | `actor` | Choice | choices (value = label unless shown): `s` (Student), `f` (Staff), `sys` (System) |
 | Note | `note` | String | max length 4000 |
 | Occurred at | `occurred_at` | Date/Time | default `javascript:gs.nowDateTime()`; mandatory |
 
-- [ ] Database index on (`case`, `occurred_at`): open the table record → *Database Indexes* related list → New.
+- [ ] Database index on (`support_case`, `occurred_at`): open the table record → *Database Indexes* related list → New.
 - Note: Append-only: no update/delete ACL for anyone except admin. The trail is the audit log of the support journey.
 
 ### ECHO flag: `<scope>_echo_flag`
@@ -65,14 +67,14 @@ Create them in this order (the later two reference the first). Studio → *Creat
 
 | Column label | Column name | Type | Settings |
 |---|---|---|---|
-| Case | `case` | Reference | reference: `<scope>_support_case`; on delete: cascade |
+| Support case | `support_case` | Reference | reference: `<scope>_support_case`; on delete: cascade |
 | Detector | `detector` | Choice | choices (value = label unless shown): `loop`, `chain`, `close`, `stall`, `drift`, `silent`, `quiet`, `retell`, `vno`, `unver` |
 | State | `state` | Choice | default `open`; choices (value = label unless shown): `open`, `acknowledged`, `resolved`, `false_positive` |
 | Weight | `weight` | Integer |  |
 | Headline | `headline` | String | max length 120 |
 | Detail | `detail` | String | max length 500 |
 
-- [ ] Database index on (`case`, `detector`) — **Unique**: open the table record → *Database Indexes* related list → New.
+- [ ] Database index on (`support_case`, `detector`) — **Unique**: open the table record → *Database Indexes* related list → New.
 - Note: One row per (case, detector). Setting state = false_positive teaches ECHO to stop raising that detector for that case.
 - Note: Read access: <scope>.case_manager and <scope>.admin only. Students never see flags.
 
@@ -87,7 +89,7 @@ Create them in this order (the later two reference the first). Studio → *Creat
 
 - [ ] Script Include **EchoCore**: paste `script_includes/EchoCore.js`. Delete the last `module.exports` line. Accessible from: this application scope only. Client callable: off.
 - [ ] Script Include **EchoService**: paste `script_includes/EchoService.js`, then set `SCOPE` (step 0).
-- [ ] Business Rule on `<scope>_case_event`: When *after*, Insert ✔, Advanced ✔, then in *Advanced* tick *Run asynchronously* if your release offers it (else When = *async*). Paste `business_rules/OnCaseEventInserted.js`.
+- [ ] Business Rule on `<scope>_case_event`: Advanced ✔, When = **async**, Insert ✔. Paste `business_rules/OnCaseEventInserted.js` into the *Advanced* tab's script.
 - [ ] Scheduled Script Execution, daily 06:00: paste `scheduled_jobs/EchoDailyScan.js`. **Run as** a user whose time zone is the university's (System Settings → Time zone), because ECHO counts days on that calendar.
 - [ ] ACL, read, record `<scope>_case_event` (row level, Advanced ✔): script `acls/case_event_read.js`.
 - [ ] ACL, read, record `<scope>_case_event.note` (field level, Advanced ✔): script `acls/case_event_note_read.js`.

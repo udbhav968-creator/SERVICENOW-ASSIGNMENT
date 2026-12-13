@@ -80,7 +80,7 @@ atf_service = HEADER + f"""// ATF: Test step "Run Server Side Script" (Jasmine 3
             g.setDisplayValueInternal(localDate(e.d) + ' 09:00:' + (i < 10 ? '0' : '') + i);
             var ev = new GlideRecord(SVC.EVENT);
             ev.initialize();
-            ev.setValue('case', id); ev.setValue('event_type', e.t); ev.setValue('department', e.dep);
+            ev.setValue('support_case', id); ev.setValue('event_type', e.t); ev.setValue('department', e.dep);
             ev.setValue('actor', e.by); ev.setValue('note', e.x); ev.setValue('occurred_at', g.getValue());
             ev.insert();
         }});
@@ -90,7 +90,7 @@ atf_service = HEADER + f"""// ATF: Test step "Run Server Side Script" (Jasmine 3
 
     function flags(id) {{
         var out = {{}}, f = new GlideRecord(SVC.FLAG);
-        f.addQuery('case', id);
+        f.addQuery('support_case', id);
         f.query();
         while (f.next()) {{ out[f.getValue('detector')] = f.getValue('state'); }}
         return out;
@@ -111,13 +111,13 @@ atf_service = HEADER + f"""// ATF: Test step "Run Server Side Script" (Jasmine 3
             var c = makeCase(), svc = new EchoService();
             svc.reassess(c);
             var f = new GlideRecord(SVC.FLAG);
-            f.addQuery('case', c.getUniqueValue()); f.addQuery('detector', 'loop'); f.query(); f.next();
+            f.addQuery('support_case', c.getUniqueValue()); f.addQuery('detector', 'loop'); f.query(); f.next();
             f.setValue('state', 'false_positive'); f.update();
             svc.reassess(c);
             var states = flags(c.getUniqueValue());
             expect(states.loop).toBe('false_positive');
             var count = new GlideAggregate(SVC.FLAG);
-            count.addQuery('case', c.getUniqueValue()); count.addAggregate('COUNT'); count.query(); count.next();
+            count.addQuery('support_case', c.getUniqueValue()); count.addAggregate('COUNT'); count.query(); count.next();
             expect(parseInt(count.getAggregate('COUNT'), 10)).toBe(EXPECTED.kinds.length);
         }});
     }});
@@ -155,7 +155,7 @@ seed = HEADER + f"""// Scripts - Background, in your application's scope (set Ec
             g.setDisplayValueInternal(localDate(e.d) + ' 09:' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss);
             var ev = new GlideRecord(SVC.EVENT);
             ev.initialize();
-            ev.setValue('case', id); ev.setValue('event_type', e.t); ev.setValue('department', e.dep);
+            ev.setValue('support_case', id); ev.setValue('event_type', e.t); ev.setValue('department', e.dep);
             ev.setValue('actor', e.by); ev.setValue('note', e.x); ev.setValue('occurred_at', g.getValue());
             ev.insert();
             nEvents++;

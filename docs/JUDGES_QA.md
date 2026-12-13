@@ -48,10 +48,10 @@ A live-instance run and recording, tuning the loop threshold from real verdicts,
 Median days from request to *student-confirmed* help; share of cases closed that the student confirmed; number of journeys with 3+ referrals; students who told their story more than once; flag precision per detector.
 
 **Does it scale?**
-The scan is linear in active cases and events and reads two indexed tables (`case, occurred_at` and `case, detector`). Inside ServiceNow, `scanAll` reads events and flags for 100 cases per query and writes only what changed, so a second run writes nothing (both are tested). The Python connector pages 200 rows at a time. At very large volumes the job would be sharded by assignment group.
+The scan is linear in active cases and events and reads two indexed tables (`support_case, occurred_at` and `support_case, detector`). Inside ServiceNow, `scanAll` reads events and flags for 100 cases per query and writes only what changed, so a second run writes nothing (both are tested). The Python connector pages 200 rows at a time. At very large volumes the job would be sharded by assignment group.
 
 **What if the scheduled scan and the business rule run at the same moment?**
-The unique index on (case, detector) makes the second insert fail, and `EchoService` turns that into an update. There is a test for exactly this race.
+The unique index on (support_case, detector) makes the second insert fail, and `EchoService` turns that into an update. There is a test for exactly this race.
 
 **What about case managers being flooded?**
 The queue is limited by capacity (managers × cases each). Failing journeys that don't fit are shown as overflow, a staffing problem for a human to see. At-risk ones are deferred to the department lead for a day. Nothing is silently dropped.

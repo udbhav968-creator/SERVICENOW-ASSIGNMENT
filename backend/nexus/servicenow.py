@@ -160,7 +160,7 @@ def case_from_sn(rec: dict, events: list[dict], today: date, tz: ZoneInfo | None
 
 CASE_FIELDS = ["sys_id", "number", "student", "student_name", "programme", "category", "primary_department",
                "priority", "consent_words", "consent_counselling", "echo_score", "echo_level", "active"]
-EVENT_FIELDS = ["sys_id", "case", "event_type", "department", "actor", "note", "occurred_at"]
+EVENT_FIELDS = ["sys_id", "support_case", "event_type", "department", "actor", "note", "occurred_at"]
 
 
 @dataclass
@@ -179,8 +179,8 @@ def load_cases(client: ServiceNowClient, today: date) -> list[Loaded]:
     events: dict[str, list[dict]] = {i: [] for i in ids}
     for i in range(0, len(ids), 50):  # keep the encoded query comfortably short
         chunk = ids[i:i + 50]
-        for e in client.list(cfg.event_table, f"caseIN{','.join(chunk)}^ORDERBYoccurred_at", EVENT_FIELDS):
-            events.setdefault(val(e["case"]), []).append(e)
+        for e in client.list(cfg.event_table, f"support_caseIN{','.join(chunk)}^ORDERBYoccurred_at", EVENT_FIELDS):
+            events.setdefault(val(e["support_case"]), []).append(e)
     return [Loaded(val(c["sys_id"]), case_from_sn(c, events.get(val(c["sys_id"]), []), today, cfg.tz),
                    val(c.get("echo_level")), val(c.get("echo_score"))) for c in cases]
 
@@ -210,8 +210,8 @@ def sync_flags(client: ServiceNowClient, today: date | None = None) -> SyncResul
     existing: dict[tuple[str, str], dict] = {}
     for i in range(0, len(loaded), 50):
         ids = ",".join(ld.sys_id for ld in loaded[i:i + 50])
-        for f in client.list(cfg.flag_table, f"caseIN{ids}", ["sys_id", "case", "detector", "state", "weight"]):
-            existing[(val(f["case"]), val(f["detector"]))] = f
+        for f in client.list(cfg.flag_table, f"support_caseIN{ids}", ["sys_id", "support_case", "detector", "state", "weight"]):
+            existing[(val(f["support_case"]), val(f["detector"]))] = f
 
     for ld in loaded:
         sid, case, prev_level = ld.sys_id, ld.case, ld.prev_level
@@ -221,7 +221,7 @@ def sync_flags(client: ServiceNowClient, today: date | None = None) -> SyncResul
         active_kinds = set()
         for f in a.findings:
             active_kinds.add(f.k)
-            body = {"case": sid, "detector": f.k, "weight": f.w, "headline": f.h, "detail": f.x}
+            body = {"support_case": sid, "detector": f.k, "weight": f.w, "headline": f.h, "detail": f.x}
             old = existing.get((sid, f.k))
             if old is None:
                 client.create(cfg.flag_table, {**body, "state": "open"})
@@ -265,7 +265,7 @@ def seed_instance(client: ServiceNowClient, cases: list[Case], today: date) -> d
         sid = val(rec["sys_id"])
         for i, e in enumerate(c.ev):   # 09:00 local, seconds keep the order within a day
             ts = to_utc_string(today + timedelta(days=e.d), 9, i // 60, i % 60, cfg.tz)
-            client.create(cfg.event_table, {"case": sid, "event_type": e.t, "department": e.dep, "actor": e.by,
+            client.create(cfg.event_table, {"support_case": sid, "event_type": e.t, "department": e.dep, "actor": e.by,
                                             "note": e.x, "occurred_at": ts})
             n_events += 1
     return {"cases": len(cases), "events": n_events}

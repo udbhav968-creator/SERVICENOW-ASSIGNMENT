@@ -10,7 +10,7 @@ function makePlatform({ tzOffsetMinutes = 330, now = '2026-12-13 06:00:00', prop
     const db = {};                   // table -> array of rows
     const T = { CASE: scope + '_support_case', EVENT: scope + '_case_event', FLAG: scope + '_echo_flag' };
     const existing = new Set(tables || Object.values(T));   // tables 'created' on this instance
-    const unique = { [T.FLAG]: ['case', 'detector'] };
+    const unique = { [T.FLAG]: ['support_case', 'detector'] };
     const log = { writes: [], events: [], info: [] };
     let seq = 0;
     const newId = () => (++seq).toString(16).padStart(32, '0');
@@ -105,7 +105,7 @@ function seedDemo(platform, cases, { today = '2026-12-13', localTime = '09:00', 
             const ms = Date.UTC(Y, M - 1, D + e.d, h, mi, i) - tzOffsetMinutes * 60000;   // local time -> UTC
             const d = new Date(ms);
             const p = (n) => String(n).padStart(2, '0');
-            platform.table(platform.T.EVENT).push({ sys_id: platform.newId(), case: sid, event_type: e.t, department: e.dep,
+            platform.table(platform.T.EVENT).push({ sys_id: platform.newId(), support_case: sid, event_type: e.t, department: e.dep,
                 actor: e.by, note: e.x, sys_created_on: p(i),
                 occurred_at: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}` });
         });

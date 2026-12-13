@@ -38,7 +38,7 @@ class FakeServiceNow:
             for i, e in enumerate(c.ev):  # 09:00 local; seconds offset preserves order within a day
                 ts = to_utc_string(today + timedelta(days=e.d), 9, i // 60, i % 60, ZoneInfo(tz))
                 self.tables[EVENT].append({
-                    "sys_id": self._sys_id(), "case": {"link": "x", "value": sid}, "event_type": e.t,
+                    "sys_id": self._sys_id(), "support_case": {"link": "x", "value": sid}, "event_type": e.t,
                     "department": e.dep, "actor": e.by, "note": e.x, "occurred_at": ts})
 
     def _sys_id(self) -> str:

@@ -24,6 +24,11 @@ def choices(col: dict) -> str:
     return ", ".join(out)
 
 
+def auto_name(label: str) -> str:
+    """What ServiceNow pre-fills as the column name when you type a label."""
+    return "_".join("".join(ch for ch in w if ch.isalnum()) for w in label.lower().split()).strip("_")
+
+
 def column_rows(table: dict) -> list[str]:
     rows = ["| Column label | Column name | Type | Settings |", "|---|---|---|---|"]
     for c in table["columns"]:
@@ -42,7 +47,8 @@ def column_rows(table: dict) -> list[str]:
             s.append("read only")
         if c.get("choices"):
             s.append("choices (value = label unless shown): " + choices(c))
-        rows.append(f"| {c['label']} | `{c['name']}` | {TYPE_LABEL[c['type']]} | {'; '.join(s)} |")
+        name = f"`{c['name']}`" if auto_name(c["label"]) == c["name"] else f"⚠ `{c['name']}`"
+        rows.append(f"| {c['label']} | {name} | {TYPE_LABEL[c['type']]} | {'; '.join(s)} |")
     return rows
 
 
@@ -80,6 +86,11 @@ def main() -> None:
       "Untick *Create module* for the event and flag tables if you want a tidy menu. Column names in a scoped app get "
       "no `u_` prefix; type them exactly as below, because the scripts read them by name.")
     w("")
+    w("Two things Studio does for you, which trip people up: it **adds the scope prefix** to table, role, property and "
+      "event names (type `support_case`, get `<scope>_support_case`; if the prefix is already shown, type only the part "
+      "after it), and it **fills in the column name from the label**. That guess is right for most columns; for the rows "
+      "marked ⚠ below, overwrite it with the name shown.")
+    w("")
     for t in SCHEMA["tables"]:
         w(f"### {t['label']}: `{suffix(t['name'])}`")
         w("")
@@ -115,8 +126,8 @@ def main() -> None:
     w("- [ ] Script Include **EchoCore**: paste `script_includes/EchoCore.js`. Delete the last `module.exports` line. "
       "Accessible from: this application scope only. Client callable: off.")
     w("- [ ] Script Include **EchoService**: paste `script_includes/EchoService.js`, then set `SCOPE` (step 0).")
-    w("- [ ] Business Rule on `<scope>_case_event`: When *after*, Insert ✔, Advanced ✔, then in *Advanced* tick "
-      "*Run asynchronously* if your release offers it (else When = *async*). Paste `business_rules/OnCaseEventInserted.js`.")
+    w("- [ ] Business Rule on `<scope>_case_event`: Advanced ✔, When = **async**, Insert ✔. "
+      "Paste `business_rules/OnCaseEventInserted.js` into the *Advanced* tab's script.")
     w("- [ ] Scheduled Script Execution, daily 06:00: paste `scheduled_jobs/EchoDailyScan.js`. **Run as** a user whose "
       "time zone is the university's (System Settings → Time zone), because ECHO counts days on that calendar.")
     w("- [ ] ACL, read, record `<scope>_case_event` (row level, Advanced ✔): script `acls/case_event_read.js`.")

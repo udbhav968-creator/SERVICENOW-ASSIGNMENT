@@ -10,5 +10,5 @@ answer = (function () {
     if (gs.hasRole(R + '.case_manager') || gs.hasRole(R + '.counselling')) { return true; }
     if (current.getValue('department') !== 'cou') { return true; }
     // getValue() returns a string for booleans; accept both "1" and "true" rather than depend on which.
-    return /^(1|true)$/.test(String(current['case'].getRefRecord().getValue('consent_counselling')));
+    return /^(1|true)$/.test(String(current.support_case.getRefRecord().getValue('consent_counselling')));
 })();

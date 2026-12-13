@@ -10,7 +10,7 @@ const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'acls', f), 'utf8'
 function runAcl(file, { roles = [], event, caseRec, scope = 'x_nexus' }) {
     const current = {
         getValue: (f) => (f in event ? String(event[f]) : null),
-        case: { getRefRecord: () => ({ getValue: (f) => (f in caseRec ? String(caseRec[f]) : null) }) },
+        support_case: { getRefRecord: () => ({ getValue: (f) => (f in caseRec ? String(caseRec[f]) : null) }) },
     };
     const ctx = vm.createContext({ current, gs: { hasRole: (r) => roles.includes(r) }, String, RegExp,
         EchoService: { prototype: { SCOPE: scope } } });
