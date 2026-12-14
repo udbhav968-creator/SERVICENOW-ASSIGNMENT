@@ -36,5 +36,5 @@ That is the pitch to ServiceNow: a reusable **outcome-verification layer** for a
 ## Honest limits to say out loud
 
 * All data in this repo is synthetic. Detector thresholds are reasonable defaults, tuned only on a synthetic benchmark (`docs/EVALUATION.md`).
-* The ServiceNow scripts run against a glide mock in CI. They have not yet been run on a live instance.
+* The ServiceNow scripts run against a glide mock in CI. The app has also been installed on a developer instance, where its smoke test passed (7 of 7 checks). The ATF tests, role-by-role access checks and the nightly job have not yet been run there.
 * We have no adoption or outcome evidence yet. The survey in `docs/SURVEY.md` is the first step towards it.

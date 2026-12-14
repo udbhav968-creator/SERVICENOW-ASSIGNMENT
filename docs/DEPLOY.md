@@ -38,7 +38,7 @@ On Pages the demo has no AI available, so intake uses the built-in rules and say
 
 ## 3. ServiceNow
 
-ServiceNow is not "deployed" from here: the pack is installed into an instance. Follow `servicenow/README.md`, then run the smoke test and the two ATF tests. This is the one critical step still not done (see `docs/AUDIT.md`, "What is still unverified").
+ServiceNow is not "deployed" from here: the pack is installed into an instance. Follow `servicenow/README.md`, then run the smoke test and the two ATF tests. The install and smoke test have been run once on a developer instance and passed (7 of 7); the two ATF tests and a recording have not been done (see `docs/AUDIT.md`, "What is still unverified").
 
 ## Checklist before presenting
 

@@ -11,8 +11,8 @@
  * script runs as. Run the scheduled job as a user whose time zone is the university's (e.g. Asia/Kolkata),
  * or set the instance default time zone; otherwise an event at 23:30 IST would count on the wrong day.
  *
- * Status: logic tested via EchoCore (node) and the ATF suite in servicenow/atf; this glide layer is
- * syntax-checked but has not been run on a live instance yet. See servicenow/README.md, smoke test.
+ * Status: logic tested via EchoCore (node) and the ATF suite in servicenow/atf; this glide layer passed the
+ * live smoke test once on a developer instance (2026-12-14, 7 of 7). See docs/AUDIT.md for what is still open.
  */
 var EchoService = Class.create();
 EchoService.prototype = {

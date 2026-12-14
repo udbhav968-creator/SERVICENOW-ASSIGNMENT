@@ -15,7 +15,7 @@ A support orchestration engine for universities, built for the ServiceNow platfo
 | **Live demo** | **https://udbhav968-creator.github.io/SERVICENOW-ASSIGNMENT/** (once Pages is switched on, see [DEPLOY.md](docs/DEPLOY.md)), or open [`demo/index.html`](demo/index.html) locally. 38 invented students, a simulated clock, journeys you can click through, a student view |
 | **Hosted API** | One-click Render Blueprint ([`render.yaml`](render.yaml)); interactive docs at `/docs` with an Authorize button. Setup: [docs/DEPLOY.md](docs/DEPLOY.md) |
 | **Engine and API** | [`backend/`](backend): Python and FastAPI, with SQLite, role-based access, an evaluation harness and a test suite at 97% line coverage |
-| **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, ATF, demo loader, flows and platform specs, all run in CI against a glide mock; [`servicenow/sdk-app`](servicenow/sdk-app/README.md) packages them as a ServiceNow SDK app that installs with `npm run deploy` |
+| **ServiceNow pack** | [`servicenow/`](servicenow): tables, Script Includes, scheduled job, business rule, ACLs, ATF, demo loader, flows and platform specs, all run in CI against a glide mock; [`servicenow/sdk-app`](servicenow/sdk-app/README.md) packages them as a ServiceNow SDK app that installs with `npm run deploy`, **installed and smoke-tested on a developer instance (7 of 7 checks)** |
 | **Audit** | [`docs/AUDIT.md`](docs/AUDIT.md): what a deep audit found, what was fixed, and what is still unverified |
 | **Docs** | [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Positioning vs Process Mining](docs/POSITIONING.md) · [Demo script](docs/DEMO_SCRIPT.md) · [Judge Q&A](docs/JUDGES_QA.md) · [Problem survey](docs/SURVEY.md) |
 
@@ -137,7 +137,7 @@ tools/make_crafted_fixture.py ──────────────► 11 e
 
 Be straight about this when presenting:
 
-* The ServiceNow scripts run against a **mock** of the platform's server APIs, not a live instance. Platform behaviour we rely on was checked against ServiceNow documentation where possible; [`docs/AUDIT.md`](docs/AUDIT.md) lists what was confirmed and what was not. [`servicenow/sdk-app/`](servicenow/sdk-app/README.md) installs it on a free developer instance and runs a live check.
+* **ServiceNow: smoke-tested live, not fully tested.** On 2026-12-14 the SDK app was installed on a free Personal Developer Instance with SDK 4.15.0 (`npm run setup`, `build`, `deploy`, `demo:group`, `demo:data`, `verify`, all exit 0). `npm run verify` printed **7 passed, 0 failed**: the three tables exist, the case-manager group resolves, 38 cases and 195 events loaded, all 38 journeys gave the same level on the instance as in the demo and the Python engine, the scan wrote 34 flags, 6 of 6 failing journeys were assigned to the case-manager group, and a second scan changed nothing. Not yet done on the instance: the two ATF tests, the nightly scheduled job running by itself, role-by-role access checks through the UI, the Flow Designer flows, and a screen recording. The run was one smoke test on one developer instance, not a production deployment. The CI tests still run against a mock of the platform's APIs. [`docs/AUDIT.md`](docs/AUDIT.md) lists what was confirmed and what was not.
 * The Claude intake path and the Claude case brief are tested with a fake client, not a live API call. Their safeguards (consent masking, redaction, grounding check, fallback) are tested; the quality of real model wording has not been measured.
 * All data is synthetic, including the evaluation benchmark. The detector thresholds are defaults, not tuned on real cases. Run the [survey](docs/SURVEY.md) to get real evidence of the problem.
 
@@ -165,4 +165,4 @@ tools/                 export_parity.py  make_crafted_fixture.py  make_serviceno
 
 ## Roadmap
 
-Run it on a live instance and record it · tune thresholds from real verdicts (loop first) · Virtual Agent front door and check-in · UI Builder workspace · Performance Analytics dashboards · embeddings for paraphrase and non-Latin-script matching · per-student contact preferences for low-access students.
+Run the ATF tests and record a screen capture on the live instance · tune thresholds from real verdicts (loop first) · Virtual Agent front door and check-in · UI Builder workspace · Performance Analytics dashboards · embeddings for paraphrase and non-Latin-script matching · per-student contact preferences for low-access students.

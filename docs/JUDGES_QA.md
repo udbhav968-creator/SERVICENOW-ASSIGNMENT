@@ -12,6 +12,9 @@ A report needs someone to look at it. Loops are one of ten detectors, each with 
 **How much earlier does ECHO catch a failing journey?**
 We do not claim a figure for real students, because we have not measured any. What the system can show is, for each journey in the data it holds, the first day ECHO would have flagged it and how long it has been flagged since: the **Replay** on any case, and "student-days flagged" on the dashboard. In the synthetic demo data that is 9 flagged journeys waiting 36 student-days. Those numbers are replayed from recorded events with the same engine, so they are exact for the data, but the data is invented.
 
+**Did you run it on a real ServiceNow instance?**
+Yes, once, as a smoke test. In CI the real `EchoService.js` also runs unmodified against a mock of the server APIs, which proves our logic and our use of them but not ServiceNow's own behaviour. We installed the app on a free developer instance with the official SDK and ran our own live check, which passed 7 of 7: tables exist, 38 demo journeys loaded, every journey got the same level on the instance as in our Python engine, 6 of 6 failing journeys were assigned to the case-manager group, and a second scan changed nothing. We have not yet run the two ATF tests there, checked access role by role, or watched the nightly job run by itself, and it was a developer instance, not a production deployment.
+
 **How do you avoid false alarms? How do you know it works?**
 We measured it. On a labelled benchmark of 960 journeys from 16 scenario types (`docs/EVALUATION.md`), every alert was a real failure and 99% of failures reached the watchlist. The benchmark includes fine journeys designed to fool it, such as approval round trips and "thanks, sorted" students. It also shows the weak spot honestly: the loop detector is 63% precise, because approval round trips look like loops. Those only reach the watchlist, never an alert.
 
@@ -32,11 +35,8 @@ Because a case manager has to trust the flag, and "the model thought so" is not 
 **Does it work with the systems we already have?**
 The connector uses the standard Table API with configurable table names, so it can read cases from any ServiceNow table that has a case record and an event or journal trail. Non-ServiceNow systems (LMS, ERP, email) would feed events in through Integration Hub spokes or the REST API.
 
-**Did you run it on a real instance?**
-Not yet; that is the next step, and `servicenow/README.md` has a 10-minute smoke test for it. What *is* tested (see `docs/AUDIT.md` for exact figures): the real `EchoService.js`, unmodified, runs against a mock of the ServiceNow server APIs (GlideRecord, GlideDateTime, gs) and reproduces the demo on all 38 cases, along with the generated ATF specs and the in-instance loader. A mock proves our logic and our use of those APIs, not ServiceNow's own behaviour. All data is synthetic.
-
 **How do we know it isn't just a polished demo?**
-We audited it hard and published the result: `docs/AUDIT.md`. Differential fuzzing between three independent implementations, mutation checks, and checking our ServiceNow assumptions against the documentation found 13 real problems. Two examples: an explanation that leaked a student's words into work notes, and ATF tests that would never have run. All are fixed with regression tests. The audit also lists, plainly, what is still unverified: no live instance yet, no real students yet.
+We audited it hard and published the result: `docs/AUDIT.md`. Differential fuzzing between three independent implementations, mutation checks, and checking our ServiceNow assumptions against the documentation found 18 real problems. Two examples: an explanation that leaked a student's words into work notes, and ATF tests that would never have run. All are fixed with regression tests. The audit also lists, plainly, what is still unverified: the ATF tests and role checks on the live instance, and real students.
 
 **Who can see what?**
 Staff see only journeys that passed through their own department. Counselling records are hidden from other departments unless the student agreed, and so are the student's own words. Case managers see everything, because they own the outcome. Students see their own case's stage and next step through a private link: never scores or flags. Every action is in an audit log. The same rules are in the API and in the ServiceNow ACLs.
@@ -48,7 +48,7 @@ Three places: Understand (free text to a structured request), Explain (a brief t
 No. The pattern is work handed between teams, where each team closes its own piece and nobody checks the outcome. The same detectors apply to HR onboarding, customer escalations, IT incident reassignment and healthcare referrals. Starting with students is a choice: the human cost of a lost referral is clearest there.
 
 **What would you build next?**
-A live-instance run and recording, tuning the loop threshold from real verdicts, the Virtual Agent front door and check-in, the UI Builder workspace, Performance Analytics dashboards, and embeddings for paraphrase and non-Latin-script matching.
+The ATF tests and a screen recording on the live instance, tuning the loop threshold from real verdicts, the Virtual Agent front door and check-in, the UI Builder workspace, Performance Analytics dashboards, and embeddings for paraphrase and non-Latin-script matching.
 
 **How would you measure success?**
 Median days from request to *student-confirmed* help; share of cases closed that the student confirmed; number of journeys with 3+ referrals; students who told their story more than once; flag precision per detector.

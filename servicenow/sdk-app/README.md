@@ -4,7 +4,7 @@ This folder is the whole scoped application as code, for the official ServiceNow
 
 It replaces about 40 minutes of clicking in [`../RUNBOOK.md`](../RUNBOOK.md) with about 10 minutes of commands, and ends with a live check that prints PASS or FAIL for each item.
 
-> **Status, honestly.** The logic inside is the same code the rest of the repository tests (30+ Node tests, the Python engine, fuzzing). The scripts that `demo:group`, `demo:data` and `verify` run are tested against the glide mock (`servicenow/tests/sdk_app.test.js`). The real `now-sdk build` (SDK 4.15.0) has compiled this project successfully, on the author's PC and in CI. What nobody has done yet is `npm run deploy` to a real instance: that is what the steps below do. If a step fails, the error message says what to change.
+> **Status, honestly.** The logic inside is the same code the rest of the repository tests (30+ Node tests, the Python engine, fuzzing). The scripts that `demo:group`, `demo:data` and `verify` run are tested against the glide mock (`servicenow/tests/sdk_app.test.js`). The real `now-sdk build` (SDK 4.15.0) has compiled this project successfully, on the author's PC and in CI. On 2026-12-14 the author ran every step below on a free developer instance and `npm run verify` printed **7 passed, 0 failed** (see "A real run" further down). If a step fails for you, the error message says what to change.
 
 ## What you need
 
@@ -53,6 +53,8 @@ PASS  scan: flags written
 PASS  scan: failing journeys assigned to the case-manager group
 PASS  scan: running it again changes nothing
 ```
+
+**A real run.** On 2026-12-14, SDK 4.15.0, free developer instance: `deploy` installed the app, `demo:data` seeded 38 cases and 195 events, and `verify` printed `7 passed, 0 failed`, including `engine: all 38 journeys match the demo and the Python engine (38/38)`, `scan: flags written (34 flags)`, `scan: failing journeys assigned to the case-manager group (6/6)` and `scan: running it again changes nothing (34 -> 34 flags)`. Not yet done on the instance: the two ATF tests, the nightly scheduled job running by itself, role-by-role access checks through the UI, the Flow Designer flows, and a screen recording. The run was one smoke test on one developer instance, not a production deployment.
 
 Run `verify` on the same day as `demo:data`: the demo is dated relative to that day.
 
